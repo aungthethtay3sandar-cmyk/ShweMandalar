@@ -45,53 +45,29 @@ interface BootstrapPayload {
   analytics: AnalyticsSummary | null;
 }
 
-function getBackgroundStyle(
-  preset: BackgroundPresetId,
-  theme: 'dark' | 'light',
-  customUrl: string
-): React.CSSProperties {
+function resolveEffectivePreset(
+  _preset: BackgroundPresetId,
+  theme: 'dark' | 'light'
+): BackgroundPresetId {
+  return theme === 'light' ? 'alabaster_day' : 'midnight_neon';
+}
+
+function getBackgroundStyle(customUrl: string): React.CSSProperties {
   if (customUrl.trim()) {
     return {
-      backgroundImage: `linear-gradient(rgba(7,9,19,0.78), rgba(7,9,19,0.82)), url(${customUrl})`,
+      backgroundColor: 'var(--app-bg)',
+      backgroundImage: `linear-gradient(rgba(2,3,6,0.74), rgba(2,3,6,0.82)), url(${customUrl})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
       backgroundAttachment: 'fixed',
+      color: 'var(--app-text)',
     };
   }
-  if (theme === 'light' || preset === 'alabaster_day') {
-    return {
-      backgroundColor: '#f8fafc',
-      backgroundImage:
-        'radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08), transparent 45%), radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.08), transparent 45%)',
-    };
-  }
-  switch (preset) {
-    case 'charcoal_ember':
-      return {
-        backgroundColor: '#0e0a09',
-        backgroundImage:
-          'radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.12), transparent 50%), radial-gradient(circle at 80% 80%, rgba(220, 38, 38, 0.08), transparent 50%)',
-      };
-    case 'jade_obsidian':
-      return {
-        backgroundColor: '#050f0e',
-        backgroundImage:
-          'radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.12), transparent 50%), radial-gradient(circle at 80% 80%, rgba(6, 182, 212, 0.09), transparent 50%)',
-      };
-    case 'warm_teak':
-      return {
-        backgroundColor: '#120d09',
-        backgroundImage:
-          'radial-gradient(circle at 25% 25%, rgba(217, 119, 6, 0.12), transparent 50%), radial-gradient(circle at 85% 75%, rgba(120, 53, 15, 0.15), transparent 55%)',
-      };
-    case 'midnight_neon':
-    default:
-      return {
-        backgroundColor: '#070913',
-        backgroundImage:
-          'radial-gradient(circle at 20% 25%, rgba(0, 102, 255, 0.1), transparent 50%), radial-gradient(circle at 80% 75%, rgba(0, 243, 255, 0.08), transparent 50%)',
-      };
-  }
+  return {
+    backgroundColor: 'var(--app-bg)',
+    backgroundImage: 'var(--app-bg-gradient)',
+    color: 'var(--app-text)',
+  };
 }
 
 export default function App() {
@@ -120,6 +96,23 @@ export default function App() {
     try {
       const saved = window.localStorage.getItem('smg_guest_theme');
       return saved === 'light' || saved === 'dark' ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const [guestPreset, setGuestPreset] = useState<BackgroundPresetId | null>(() => {
+    try {
+      const saved = window.localStorage.getItem('smg_guest_preset');
+      if (
+        saved === 'midnight_neon' ||
+        saved === 'charcoal_ember' ||
+        saved === 'jade_obsidian' ||
+        saved === 'warm_teak' ||
+        saved === 'alabaster_day'
+      ) {
+        return saved;
+      }
+      return null;
     } catch {
       return null;
     }
@@ -192,31 +185,60 @@ export default function App() {
     };
   }, [user, refreshData]);
 
-  const effectiveSettings: AppSettings = user
-    ? settings
-    : {
-        ...settings,
-        theme: guestTheme || settings.theme,
-        language: loginLang || settings.language,
-      };
+  const effectiveTheme: 'dark' | 'light' = user
+    ? settings.backgroundPreset === 'alabaster_day'
+      ? 'light'
+      : settings.theme
+    : guestTheme || (settings.backgroundPreset === 'alabaster_day' ? 'light' : settings.theme);
 
-  // Keep Tailwind dark class synced with theme setting
+  const effectivePreset: BackgroundPresetId = resolveEffectivePreset(
+    user ? settings.backgroundPreset : guestPreset || settings.backgroundPreset,
+    effectiveTheme
+  );
+
+  const effectiveSettings: AppSettings = {
+    ...settings,
+    theme: effectiveTheme,
+    backgroundPreset: effectivePreset,
+    language: user ? settings.language : loginLang || settings.language,
+  };
+
+  // Keep Tailwind dark class and Color Theory CSS data-theme-preset synced dynamically
   useEffect(() => {
     const root = document.documentElement;
     if (loginOpen && !user) {
       root.classList.add('dark');
-    } else if (effectiveSettings.theme === 'dark') {
-      root.classList.add('dark');
-    } else {
+      root.setAttribute('data-theme-preset', 'midnight_neon');
+    } else if (effectiveSettings.theme === 'light' || effectivePreset === 'alabaster_day') {
       root.classList.remove('dark');
+      root.setAttribute('data-theme-preset', 'alabaster_day');
+    } else {
+      root.classList.add('dark');
+      root.setAttribute('data-theme-preset', effectivePreset);
     }
-  }, [effectiveSettings.theme, loginOpen, user]);
+  }, [effectiveSettings.theme, effectivePreset, loginOpen, user]);
 
   const handleGuestSettingsChange = (patch: Partial<AppSettings>) => {
     if (patch.theme) {
       setGuestTheme(patch.theme);
       try {
         window.localStorage.setItem('smg_guest_theme', patch.theme);
+      } catch {
+        // ignore
+      }
+      if (patch.theme === 'light') {
+        setGuestPreset('alabaster_day');
+      } else if (guestPreset === 'alabaster_day' || !guestPreset) {
+        setGuestPreset('midnight_neon');
+      }
+    }
+    if (patch.backgroundPreset) {
+      setGuestPreset(patch.backgroundPreset);
+      const syncedTheme = patch.backgroundPreset === 'alabaster_day' ? 'light' : 'dark';
+      setGuestTheme(syncedTheme);
+      try {
+        window.localStorage.setItem('smg_guest_preset', patch.backgroundPreset);
+        window.localStorage.setItem('smg_guest_theme', syncedTheme);
       } catch {
         // ignore
       }
@@ -258,8 +280,17 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#070913] flex items-center justify-center text-cyan-400">
-        <div className="w-10 h-10 rounded-full border-2 border-cyan-500/20 border-t-cyan-400 animate-spin" />
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ backgroundColor: 'var(--app-bg)', color: 'var(--app-accent)' }}
+      >
+        <div
+          className="w-10 h-10 rounded-full border-2 animate-spin"
+          style={{
+            borderColor: 'var(--app-accent-soft)',
+            borderTopColor: 'var(--app-accent)',
+          }}
+        />
       </div>
     );
   }
@@ -283,14 +314,10 @@ export default function App() {
 
   return (
     <div
-      className="min-h-screen w-full flex text-slate-900 dark:text-slate-100 transition-colors duration-300"
-      style={getBackgroundStyle(
-        effectiveSettings.backgroundPreset,
-        effectiveSettings.theme,
-        effectiveSettings.customBackgroundUrl
-      )}
+      className="min-h-screen w-full flex transition-colors duration-300"
+      style={getBackgroundStyle(effectiveSettings.customBackgroundUrl)}
     >
-      {/* Leftmost Navigation Sidebar */}
+      {/* Leftmost Glass Navigation Sidebar */}
       <Sidebar
         user={user}
         settings={effectiveSettings}
@@ -391,7 +418,7 @@ export default function App() {
           className={`fixed bottom-5 right-5 z-[70] px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold backdrop-blur-md transition-all ${
             toast.type === 'error'
               ? 'bg-rose-950/90 border-rose-500/60 text-rose-100'
-              : 'bg-slate-900/95 border-cyan-400/50 text-cyan-100'
+              : 'glass-panel border-[var(--app-accent-border)]'
           }`}
         >
           {toast.msg}

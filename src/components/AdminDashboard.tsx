@@ -60,6 +60,7 @@ import type {
 import { apiFetch } from '../utils/api';
 import {
   buildDailyAccountingReport,
+  buildDateTabTitle,
   exportDailyLedgerToSpreadsheet,
   extractSpreadsheetId,
   getCachedSheetsToken,
@@ -116,37 +117,34 @@ const BACKGROUND_PRESETS: Array<{
   id: BackgroundPresetId;
   labelEn: string;
   labelMy: string;
+  harmonyEn: string;
+  harmonyMy: string;
+  bgHex: string;
+  textHex: string;
+  buttonHex: string;
   previewClass: string;
 }> = [
   {
     id: 'midnight_neon',
-    labelEn: 'Midnight Neon Bistro',
-    labelMy: 'မစ်နိုက် နီယွန် ဘီစထရို',
-    previewClass: 'bg-gradient-to-br from-[#070913] via-[#0c142e] to-[#130d2b]',
-  },
-  {
-    id: 'charcoal_ember',
-    labelEn: 'Charcoal Ember Slate',
-    labelMy: 'မီးသွေးမီးခဲ အမှောင်',
-    previewClass: 'bg-gradient-to-br from-[#120d0a] via-[#1c1310] to-[#0a0c12]',
-  },
-  {
-    id: 'jade_obsidian',
-    labelEn: 'Emerald Jade Obsidian',
-    labelMy: 'မြစိမ်းရောင် အမှောင်',
-    previewClass: 'bg-gradient-to-br from-[#061311] via-[#0a1e1c] to-[#070b14]',
-  },
-  {
-    id: 'warm_teak',
-    labelEn: 'Royal Teak Espresso',
-    labelMy: 'ကျွန်းသစ်ရောင် နွေးထွေး',
-    previewClass: 'bg-gradient-to-br from-[#18120c] via-[#241a10] to-[#0f0c08]',
+    labelEn: 'Obsidian Cyan & Magenta (Dark)',
+    labelMy: 'အနက် (#020306) · Cyan (#7CE6FC) · Magenta (#FC36BE)',
+    harmonyEn: 'Dark Mode · Black Background · Cyan Text & Design · Magenta CTA Glass Buttons',
+    harmonyMy: 'Dark Mode · Black နောက်ခံ · Cyan စာသားနှင့်ဒီဇိုင်း · Magenta ဖန်သားခလုတ်',
+    bgHex: '#020306',
+    textHex: '#7CE6FC',
+    buttonHex: '#FC36BE',
+    previewClass: 'bg-gradient-to-br from-[#020306] via-[#071824] to-[#2b0922]',
   },
   {
     id: 'alabaster_day',
-    labelEn: 'Alabaster Daylight',
-    labelMy: 'နေ့ခင်းအလင်း ကြည်လင်',
-    previewClass: 'bg-gradient-to-br from-slate-50 via-white to-cyan-50',
+    labelEn: 'Bone Indigo & Amber (Light)',
+    labelMy: 'Bone (#EFE7DA) · Indigo Black (#070C29) · Amber (#FF9E0D)',
+    harmonyEn: 'Light Mode · Bone Background · Indigo Black Text · Amber Product & Glass Buttons',
+    harmonyMy: 'Light Mode · Bone နောက်ခံ · Indigo Black စာသား · Amber Product နှင့် ဖန်သားခလုတ်',
+    bgHex: '#EFE7DA',
+    textHex: '#070C29',
+    buttonHex: '#FF9E0D',
+    previewClass: 'bg-gradient-to-br from-[#EFE7DA] via-[#F7EFE2] to-[#FF9E0D]/45',
   },
 ];
 
@@ -891,10 +889,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   };
 
   const handleUpdateSettings = async (patch: Partial<AppSettings>) => {
+    const normalizedPatch: Partial<AppSettings> = { ...patch };
+    if (patch.backgroundPreset && !patch.theme) {
+      normalizedPatch.theme = patch.backgroundPreset === 'alabaster_day' ? 'light' : 'dark';
+    } else if (patch.theme && !patch.backgroundPreset) {
+      if (patch.theme === 'light') {
+        normalizedPatch.backgroundPreset = 'alabaster_day';
+      } else if (settings.backgroundPreset === 'alabaster_day') {
+        normalizedPatch.backgroundPreset = 'midnight_neon';
+      }
+    }
     try {
       await apiFetch('/api/settings', {
         method: 'PUT',
-        body: JSON.stringify(patch),
+        body: JSON.stringify(normalizedPatch),
       });
       await onRefresh();
       onNotify(language === 'my' ? 'ဆက်တင် ပြောင်းလဲပြီးပါပြီ' : 'Settings saved', 'success');
@@ -953,16 +961,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const statusTextStyle = (status: OrderStatus) => {
     switch (status) {
       case 'approved':
-        return 'text-cyan-600 dark:text-cyan-300';
+        return 'text-[var(--app-accent-text)]';
       case 'preparing':
-        return 'text-amber-600 dark:text-amber-300';
+        return 'text-[var(--app-magenta-text)]';
       case 'delivered':
-        return 'text-emerald-600 dark:text-emerald-300';
+        return 'text-emerald-500';
       case 'cancelled':
       case 'rejected':
-        return 'text-rose-600 dark:text-rose-400';
+        return 'text-rose-500';
       default:
-        return 'text-amber-500 dark:text-amber-300';
+        return 'text-[var(--app-magenta-text)]';
     }
   };
 
@@ -1043,18 +1051,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   return (
     <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pr-4 sm:pr-20">
       {/* Top Contextual Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-200 dark:border-slate-800/80">
+      <header className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-[var(--app-glass-border)]">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onOpenMobileNav}
             aria-label="Open navigation"
-            className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer"
+            className="lg:hidden p-2 rounded-lg glass-surface-sub cursor-pointer"
           >
             <MenuIcon className="w-5 h-5" />
           </button>
           <div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-[var(--app-text-muted)]">
               <span>{settings.restaurantNameEn}</span>
               <span aria-hidden="true"> · </span>
               <span>Admin Operations</span>
@@ -1088,9 +1096,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             className="px-3 py-2 text-xs"
           >
             {settings.theme === 'dark' ? (
-              <Sun className="w-3.5 h-3.5 text-amber-400" />
+              <Sun className="w-3.5 h-3.5 text-[var(--app-magenta-text)]" />
             ) : (
-              <Moon className="w-3.5 h-3.5 text-slate-700" />
+              <Moon className="w-3.5 h-3.5 text-[var(--app-text)]" />
             )}
             <span>{settings.theme === 'dark' ? 'Light' : 'Dark'}</span>
           </RippleButton>
@@ -1109,18 +1117,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <div className="space-y-6">
           {/* KPI Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div className="p-5 rounded-xl bg-white/90 dark:bg-[#0c1021]/90 border border-slate-200 dark:border-slate-800">
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="p-5 rounded-xl glass-panel">
+              <div className="text-xs text-[var(--app-text-muted)]">
                 {t(language, 'totalRevenue')}
               </div>
-              <div className="font-mono-tabular text-2xl font-bold mt-2 text-slate-900 dark:text-white">
+              <div className="font-mono-tabular text-2xl font-bold mt-2 text-[var(--app-text)]">
                 {analytics.totalRevenue.toLocaleString()} MMK
               </div>
               <div
                 className={`text-xs mt-2 ${
                   analytics.totalOrders > 0
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-slate-500 dark:text-slate-400'
+                    ? 'text-emerald-500'
+                    : 'text-[var(--app-text-muted)]'
                 }`}
               >
                 {analytics.totalOrders > 0
@@ -1131,40 +1139,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             </div>
 
-            <div className="p-5 rounded-xl bg-white/90 dark:bg-[#0c1021]/90 border border-slate-200 dark:border-slate-800">
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="p-5 rounded-xl glass-panel">
+              <div className="text-xs text-[var(--app-text-muted)]">
                 {t(language, 'todayRevenue')}
               </div>
-              <div className="font-mono-tabular text-2xl font-bold mt-2 text-cyan-600 dark:text-cyan-300">
+              <div className="font-mono-tabular text-2xl font-bold mt-2 text-[var(--app-accent-text)]">
                 {analytics.todayRevenue.toLocaleString()} MMK
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-2">
+              <div className="text-xs text-[var(--app-text-muted)] mt-2">
                 {analytics.todayOrders} {language === 'my' ? 'ယနေ့အော်ဒါ' : 'orders today'} ·{' '}
                 {analytics.uniqueDailyBuyers} {language === 'my' ? 'ဝယ်ယူသူ' : 'daily buyers'}
               </div>
             </div>
 
-            <div className="p-5 rounded-xl bg-white/90 dark:bg-[#0c1021]/90 border border-slate-200 dark:border-slate-800">
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="p-5 rounded-xl glass-panel">
+              <div className="text-xs text-[var(--app-text-muted)]">
                 {t(language, 'couponVsRegular')}
               </div>
               <div className="font-mono-tabular text-2xl font-bold mt-2">
                 {analytics.couponOrdersCount} / {analytics.regularOrdersCount}
               </div>
-              <div className="text-xs text-amber-600 dark:text-amber-300 mt-2">
+              <div className="text-xs text-[var(--app-magenta-text)] mt-2">
                 {analytics.totalDiscountGiven > 0 ? `-${analytics.totalDiscountGiven.toLocaleString()}` : '0'} MMK{' '}
                 {language === 'my' ? 'ကူပွန်လျှော့ဈေး' : 'coupon savings'}
               </div>
             </div>
 
-            <div className="p-5 rounded-xl bg-white/90 dark:bg-[#0c1021]/90 border border-slate-200 dark:border-slate-800">
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="p-5 rounded-xl glass-panel">
+              <div className="text-xs text-[var(--app-text-muted)]">
                 {t(language, 'pendingApproval')}
               </div>
-              <div className="font-mono-tabular text-2xl font-bold mt-2 text-amber-500">
+              <div className="font-mono-tabular text-2xl font-bold mt-2 text-[var(--app-magenta-text)]">
                 {analytics.pendingOrders}
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mt-2">
+              <div className="text-xs text-[var(--app-text-muted)] mt-2">
                 {menu.length} {language === 'my' ? 'မီနူးဟင်းပွဲများ' : 'active menu dishes'}
               </div>
             </div>
@@ -1172,18 +1180,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Visualizations Row: 7-Day Revenue SVG Chart + Coupon vs Regular Split */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 p-5 rounded-xl bg-white/90 dark:bg-[#0c1021]/90 border border-slate-200 dark:border-slate-800">
+            <div className="lg:col-span-2 p-5 rounded-xl glass-panel">
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h2 className="font-display font-bold text-lg flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-cyan-400" />
+                    <TrendingUp className="w-4 h-4 text-[var(--app-accent)]" />
                     <span>
                       {language === 'my'
                         ? '၇ ရက်အတွင်း ဝင်ငွေနှင့် အော်ဒါဂရပ်'
                         : '7-Day Revenue & Order Volume'}
                     </span>
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--app-text-muted)]">
                     {analytics.totalOrders === 0
                       ? language === 'my'
                         ? 'Customer မှ အော်ဒါတင်ပြီးသည်နှင့် ဂရပ်အလိုအလျောက် တက်လာပါမည်'
@@ -1193,11 +1201,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
                 {hoveredDayIdx !== null && trendData[hoveredDayIdx] && (
                   <div className="text-right font-mono-tabular text-xs">
-                    <div className="font-semibold text-cyan-500">
+                    <div className="font-semibold text-[var(--app-accent-text)]">
                       {trendData[hoveredDayIdx].label} ·{' '}
                       {trendData[hoveredDayIdx].revenue.toLocaleString()} MMK
                     </div>
-                    <div className="text-slate-500 dark:text-slate-400">
+                    <div className="text-[var(--app-text-muted)]">
                       {trendData[hoveredDayIdx].orders} orders ({trendData[hoveredDayIdx].couponOrders}{' '}
                       coupon)
                     </div>
@@ -1205,7 +1213,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 )}
               </div>
 
-              <div className="h-56 flex items-end gap-3 pt-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+              <div className="h-56 flex items-end gap-3 pt-4 pb-2 border-b border-[var(--app-glass-border)]">
                 {trendData.map((day, idx) => {
                   const pct =
                     day.revenue > 0
@@ -1222,18 +1230,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div className="w-full flex-1 flex items-end justify-center">
                         {pct > 0 ? (
                           <div
-                            className={`w-full max-w-[44px] rounded-t-lg transition-all duration-200 ${
-                              isHovered
-                                ? 'bg-cyan-400 shadow-[0_0_20px_rgba(0,243,255,0.4)]'
-                                : 'bg-gradient-to-t from-cyan-600/80 to-cyan-400/90'
+                            className={`w-full max-w-[44px] rounded-t-lg transition-all duration-200 border border-[var(--app-glass-border)] ${
+                              isHovered ? 'brightness-110 shadow-md' : 'opacity-90'
                             }`}
-                            style={{ height: `${pct}%` }}
+                            style={{
+                              height: `${pct}%`,
+                              background: isHovered
+                                ? 'var(--app-magenta)'
+                                : 'linear-gradient(180deg, var(--app-accent), var(--app-magenta))',
+                            }}
                           />
                         ) : (
-                          <div className="w-full max-w-[44px] h-[2px] rounded-full bg-slate-300 dark:bg-slate-800" />
+                          <div className="w-full max-w-[44px] h-[2px] rounded-full bg-[var(--app-glass-border)]" />
                         )}
                       </div>
-                      <span className="text-[11px] font-mono-tabular text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      <span className="text-[11px] font-mono-tabular text-[var(--app-text-muted)] whitespace-nowrap">
                         {day.label}
                       </span>
                     </div>
@@ -1243,41 +1254,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             {/* Coupon vs Regular & Location Distribution */}
-            <div className="p-5 rounded-xl bg-white/90 dark:bg-[#0c1021]/90 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-5">
+            <div className="p-5 rounded-xl glass-panel flex flex-col justify-between gap-5">
               <div>
                 <h2 className="font-display font-bold text-lg">
                   {language === 'my' ? 'ကူပွန်နှင့် ရိုးရိုးဝယ်ယူမှု အချိုး' : 'Coupon vs Regular Split'}
                 </h2>
                 <div className="mt-4 flex items-center justify-between text-xs font-mono-tabular">
-                  <span className="text-amber-500 font-semibold">
+                  <span className="text-[var(--app-magenta-text)] font-semibold">
                     Coupon ({couponSharePct}%)
                   </span>
-                  <span className="text-cyan-500 font-semibold">
+                  <span className="text-[var(--app-accent-text)] font-semibold">
                     Regular ({regularSharePct}%)
                   </span>
                 </div>
                 <div
                   className={`w-full h-3 rounded-full overflow-hidden mt-2 flex ${
                     totalOrderTypeCount > 0
-                      ? 'bg-cyan-500/25'
-                      : 'bg-slate-200 dark:bg-slate-800'
+                      ? 'bg-[var(--app-accent-soft)]'
+                      : 'bg-[var(--app-glass-border)]'
                   }`}
                 >
                   {totalOrderTypeCount > 0 && (
                     <div
-                      className="h-full bg-amber-400 transition-all duration-300"
+                      className="h-full bg-[var(--app-magenta)] transition-all duration-300"
                       style={{ width: `${couponSharePct}%` }}
                     />
                   )}
                 </div>
               </div>
 
-              <div className="border-t border-slate-200 dark:border-slate-800 pt-4">
-                <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3">
+              <div className="border-t border-[var(--app-glass-border)] pt-4">
+                <h3 className="text-xs font-semibold text-[var(--app-text-muted)] mb-3">
                   {language === 'my' ? 'မြို့နယ်အလိုက် ရောင်းအား' : 'Top Delivery Locations'}
                 </h3>
                 {analytics.locationBreakdown.length === 0 ? (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--app-text-muted)]">
                     {language === 'my'
                       ? 'အော်ဒါများ တက်လာပါက မြို့နယ်အလိုက် စာရင်းပေါ်လာပါမည်။'
                       : 'No customer orders placed yet.'}
@@ -1286,7 +1297,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="space-y-2.5">
                     {analytics.locationBreakdown.slice(0, 4).map((loc) => (
                       <div key={loc.location} className="flex items-center justify-between text-xs">
-                        <span className="truncate pr-2 text-slate-700 dark:text-slate-300">
+                        <span className="truncate pr-2 text-[var(--app-text)]">
                           {loc.location}
                         </span>
                         <span className="font-mono-tabular font-semibold shrink-0">
@@ -1301,12 +1312,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Top-Selling Dishes */}
-          <div className="p-5 rounded-xl bg-white/90 dark:bg-[#0c1021]/90 border border-slate-200 dark:border-slate-800">
+          <div className="p-5 rounded-xl glass-panel">
             <h2 className="font-display font-bold text-lg mb-4">
               {language === 'my' ? 'ရောင်းအားအကောင်းဆုံး ဟင်းပွဲများ' : 'Top Revenue Dishes'}
             </h2>
             {analytics.topDishes.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-slate-400 py-3">
+              <p className="text-xs text-[var(--app-text-muted)] py-3">
                 {language === 'my'
                   ? 'Customer များ မှာယူပြီးသည်နှင့် ရောင်းအားအကောင်းဆုံး ဟင်းပွဲစာရင်း ပေါ်လာပါမည်။'
                   : 'No dishes ordered yet — top-selling dishes will appear here once customers place orders.'}
@@ -1322,14 +1333,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <span className="font-medium truncate pr-2">
                           {language === 'my' ? dish.nameMy : dish.nameEn}
                         </span>
-                        <span className="font-mono-tabular text-xs text-slate-500 dark:text-slate-400 shrink-0">
+                        <span className="font-mono-tabular text-xs text-[var(--app-text-muted)] shrink-0">
                           {dish.quantity} sold · {dish.revenue.toLocaleString()} MMK
                         </span>
                       </div>
-                      <div className="h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                      <div className="h-2 rounded-full bg-[var(--app-glass-border)] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-amber-400 to-cyan-400"
-                          style={{ width: `${barPct}%` }}
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${barPct}%`,
+                            background: 'linear-gradient(90deg, var(--app-magenta), var(--app-accent))',
+                          }}
                         />
                       </div>
                     </div>
@@ -1349,13 +1363,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={() => setOrderPaymentFilter('all')}
-              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer glass-panel ${
                 orderPaymentFilter === 'all'
-                  ? 'bg-cyan-500/10 border-cyan-500 shadow-sm'
-                  : 'bg-white/90 dark:bg-[#0c1021]/90 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
+                  ? 'ring-2 ring-[var(--app-accent)] border-[var(--app-accent-border)]'
+                  : 'hover:border-[var(--app-accent-border)]'
               }`}
             >
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-[var(--app-text-muted)]">
                 {language === 'my' ? 'အော်ဒါစာရင်း အားလုံး' : 'All Customer Orders'}
               </div>
               <div className="font-mono-tabular text-xl font-bold mt-1">{orders.length}</div>
@@ -1364,20 +1378,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={() => setOrderPaymentFilter('unpaid')}
-              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer glass-panel ${
                 orderPaymentFilter === 'unpaid'
-                  ? 'bg-amber-500/12 border-amber-500 shadow-sm'
-                  : 'bg-white/90 dark:bg-[#0c1021]/90 border-slate-200 dark:border-slate-800 hover:border-amber-500/40'
+                  ? 'ring-2 ring-[var(--app-magenta)] border-[var(--app-magenta-border)]'
+                  : 'hover:border-[var(--app-magenta-border)]'
               }`}
             >
-              <div className="text-xs font-semibold text-amber-600 dark:text-amber-300">
+              <div className="text-xs font-semibold text-[var(--app-magenta-text)]">
                 {language === 'my' ? 'ငွေမရှင်းရသေးသော Customer များ' : 'Unpaid Customers'}
               </div>
               <div className="flex items-baseline justify-between mt-1">
-                <span className="font-mono-tabular text-xl font-bold text-amber-500">
+                <span className="font-mono-tabular text-xl font-bold text-[var(--app-magenta-text)]">
                   {unpaidOrdersCount}
                 </span>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-[var(--app-text-muted)]">
                   {language === 'my' ? 'ငွေချေရန် ကျန်ရှိ' : 'Awaiting Payment'}
                 </span>
               </div>
@@ -1386,20 +1400,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <button
               type="button"
               onClick={() => setOrderPaymentFilter('paid')}
-              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer glass-panel ${
                 orderPaymentFilter === 'paid'
-                  ? 'bg-emerald-500/12 border-emerald-500 shadow-sm'
-                  : 'bg-white/90 dark:bg-[#0c1021]/90 border-slate-200 dark:border-slate-800 hover:border-emerald-500/40'
+                  ? 'ring-2 ring-emerald-500 border-emerald-500'
+                  : 'hover:border-emerald-500/40'
               }`}
             >
-              <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-300">
+              <div className="text-xs font-semibold text-emerald-500">
                 {language === 'my' ? 'ငွေရှင်းပြီးသား Customer များ' : 'Paid Customers'}
               </div>
               <div className="flex items-baseline justify-between mt-1">
                 <span className="font-mono-tabular text-xl font-bold text-emerald-500">
                   {paidOrdersCount}
                 </span>
-                <span className="text-[11px] text-slate-500">
+                <span className="text-[11px] text-[var(--app-text-muted)]">
                   {language === 'my' ? 'အလိုအလျောက် စာရင်းသွင်းပြီး' : 'Auto-Recorded'}
                 </span>
               </div>
@@ -1407,7 +1421,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg glass-surface-sub">
               {(
                 ['all', 'pending', 'approved', 'preparing', 'delivered', 'cancelled', 'rejected'] as const
               ).map(
@@ -1418,8 +1432,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onClick={() => setOrderStatusFilter(st)}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium capitalize cursor-pointer transition-colors ${
                       orderStatusFilter === st
-                        ? 'bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-300 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400'
+                        ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] shadow-xs'
+                        : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                     }`}
                   >
                     {st}
@@ -1429,7 +1443,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-1 p-1 rounded-lg glass-surface-sub">
                 {(['all', 'coupon', 'regular'] as const).map((pt) => (
                   <button
                     key={pt}
@@ -1437,8 +1451,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onClick={() => setOrderPricingFilter(pt)}
                     className={`px-2.5 py-1 rounded text-xs font-medium capitalize cursor-pointer ${
                       orderPricingFilter === pt
-                        ? 'bg-amber-400/20 text-amber-600 dark:text-amber-300'
-                        : 'text-slate-500'
+                        ? 'bg-[var(--app-magenta-soft)] text-[var(--app-magenta-text)] border border-[var(--app-magenta-border)]'
+                        : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                     }`}
                   >
                     {pt === 'all' ? 'All Pricing' : pt === 'coupon' ? 'Coupon Only' : 'Regular Only'}
@@ -1447,13 +1461,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
 
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[var(--app-text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={orderSearch}
                   onChange={(e) => setOrderSearch(e.target.value)}
                   placeholder="Order ID, name, location..."
-                  className="pl-8 pr-3 py-1.5 rounded-lg bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-cyan-500"
+                  className="pl-8 pr-3 py-1.5 rounded-lg glass-input text-xs outline-none"
                 />
               </div>
             </div>
@@ -1461,7 +1475,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           <div className="space-y-3">
             {filteredOrders.length === 0 ? (
-              <div className="p-10 text-center rounded-xl border border-slate-200 dark:border-slate-800 text-sm text-slate-500">
+              <div className="p-10 text-center rounded-xl glass-panel text-sm text-[var(--app-text-muted)]">
                 {orderPaymentFilter === 'paid'
                   ? language === 'my'
                     ? 'ငွေရှင်းပြီးသား Customer အော်ဒါ မရှိသေးပါ။'
@@ -1478,34 +1492,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 return (
                   <div
                     key={order.id}
-                    className={`p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border transition-colors ${
+                    className={`p-5 rounded-xl glass-panel transition-colors ${
                       isPaid
                         ? 'border-emerald-500/45'
                         : order.pricingType === 'coupon'
-                          ? 'border-amber-400/50 dark:border-amber-400/40'
-                          : 'border-slate-200 dark:border-slate-800'
+                          ? 'border-[var(--app-magenta-border)]'
+                          : ''
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-mono-tabular font-bold text-sm text-cyan-600 dark:text-cyan-300">
+                          <span className="font-mono-tabular font-bold text-sm text-[var(--app-accent-text)]">
                             {order.id}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span className="font-semibold text-sm">{order.userName}</span>
                           {order.userTier === 'vip_coupon' && (
-                            <span className="inline-flex items-center gap-1 text-amber-500 font-semibold">
+                            <span className="inline-flex items-center gap-1 text-[var(--app-magenta-text)] font-semibold">
                               <Crown className="w-3.5 h-3.5" />
                               VIP
                             </span>
                           )}
                           <span aria-hidden="true">·</span>
-                          <span className="text-slate-500 dark:text-slate-400">
+                          <span className="text-[var(--app-text-muted)]">
                             {order.userLocation}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+                          <span className="font-mono-tabular text-[var(--app-text-muted)]">
                             {new Date(order.createdAt).toLocaleString()}
                           </span>
                         </div>
@@ -1513,13 +1527,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         {/* Clear Coupon vs Regular + Payment Status Indicator */}
                         <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
                           {order.pricingType === 'coupon' ? (
-                            <span className="inline-flex items-center gap-1.5 font-semibold text-amber-600 dark:text-amber-300">
+                            <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--app-magenta-text)]">
                               <Tag className="w-3.5 h-3.5" />
                               {t(language, 'couponApplied')}: {order.couponCode} (-
                               {order.discountAmount.toLocaleString()} MMK)
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-medium">
+                            <span className="inline-flex items-center gap-1.5 text-[var(--app-text-muted)] font-medium">
                               {t(language, 'regularPrice')}
                             </span>
                           )}
@@ -1529,7 +1543,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           </span>
                           <span aria-hidden="true">·</span>
                           {isPaid ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-300 font-semibold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 font-semibold">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>
                                 {language === 'my' ? 'ငွေရှင်းပြီး' : 'PAID'}
@@ -1537,7 +1551,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               </span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 border border-amber-500/35 text-amber-600 dark:text-amber-300 font-semibold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--app-magenta-soft)] border border-[var(--app-magenta-border)] text-[var(--app-magenta-text)] font-semibold">
                               <Banknote className="w-3.5 h-3.5" />
                               <span>{language === 'my' ? 'ငွေမရှင်းရသေး' : 'UNPAID'}</span>
                             </span>
@@ -1547,14 +1561,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                       <div className="text-right font-mono-tabular">
                         {order.discountAmount > 0 && (
-                          <div className="text-xs line-through text-slate-400">
+                          <div className="text-xs line-through text-[var(--app-text-muted)]">
                             {order.subtotal.toLocaleString()} MMK
                           </div>
                         )}
-                        <div className="text-lg font-bold text-slate-900 dark:text-white">
+                        <div className="text-lg font-bold text-[var(--app-text)]">
                           {order.totalPrice.toLocaleString()} MMK
                         </div>
-                        <div className="text-xs text-slate-500">{order.totalQuantity} items</div>
+                        <div className="text-xs text-[var(--app-text-muted)]">{order.totalQuantity} items</div>
                       </div>
                     </div>
 
@@ -1562,16 +1576,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {isPaid && (order.paymentReference || order.paymentProofUrl || order.paidAt) && (
                       <div className="mt-3 p-3 rounded-lg bg-emerald-500/8 border border-emerald-500/25 flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div className="space-y-0.5">
-                          <div className="font-semibold text-emerald-600 dark:text-emerald-300">
+                          <div className="font-semibold text-emerald-500">
                             {order.paymentMethodName || 'Payment Confirmed'}
                             {order.paidAt && (
-                              <span className="font-mono-tabular font-normal text-slate-500 dark:text-slate-400 ml-2">
+                              <span className="font-mono-tabular font-normal text-[var(--app-text-muted)] ml-2">
                                 ({new Date(order.paidAt).toLocaleString()})
                               </span>
                             )}
                           </div>
                           {order.paymentReference && (
-                            <div className="text-slate-600 dark:text-slate-300 font-mono-tabular">
+                            <div className="text-[var(--app-text)] font-mono-tabular">
                               Ref / Note: {order.paymentReference}
                             </div>
                           )}
@@ -1585,7 +1599,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 url: order.paymentProofUrl!,
                               })
                             }
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-500/40 text-emerald-600 dark:text-emerald-300 font-semibold hover:bg-emerald-500/10 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg glass-surface-sub border-emerald-500/40 text-emerald-500 font-semibold hover:bg-emerald-500/10 cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>{language === 'my' ? 'ငွေလွှဲပြေစာကြည့်မည်' : 'View Receipt'}</span>
@@ -1597,21 +1611,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {/* Customer Cancellation Reason Strip */}
                     {order.status === 'cancelled' && (
                       <div className="mt-3 p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs space-y-1">
-                        <div className="font-semibold text-rose-600 dark:text-rose-300 flex items-center gap-1.5">
+                        <div className="font-semibold text-rose-500 flex items-center gap-1.5">
                           <XCircle className="w-3.5 h-3.5 shrink-0" />
                           <span>
                             {language === 'my'
                               ? 'Customer မှ အော်ဒါ Cancel လုပ်ထားပါသည်'
                               : 'Customer Cancelled This Order'}
                             {order.cancelledAt && (
-                              <span className="font-mono-tabular font-normal text-slate-500 dark:text-slate-400 ml-2">
+                              <span className="font-mono-tabular font-normal text-[var(--app-text-muted)] ml-2">
                                 ({new Date(order.cancelledAt).toLocaleString()})
                               </span>
                             )}
                           </span>
                         </div>
                         {order.cancelReason && (
-                          <div className="text-slate-700 dark:text-slate-200">
+                          <div className="text-[var(--app-text)]">
                             <span className="font-semibold text-rose-500">
                               {language === 'my' ? 'အကြောင်းပြချက်: ' : 'Reason: '}
                             </span>
@@ -1622,20 +1636,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     )}
 
                     {/* Order Items */}
-                    <div className="mt-3 pt-3 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-wrap items-center justify-between gap-3">
-                      <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
+                    <div className="mt-3 pt-3 border-t border-[var(--app-glass-border)] flex flex-wrap items-center justify-between gap-3">
+                      <div className="text-xs text-[var(--app-text)] space-y-1">
                         {order.items.map((item, idx) => (
                           <div key={idx}>
                             <span>
                               {language === 'my' ? item.nameMy : item.nameEn} × {item.quantity}
                             </span>
-                            <span className="font-mono-tabular text-slate-500 ml-2">
+                            <span className="font-mono-tabular text-[var(--app-text-muted)] ml-2">
                               ({item.lineTotal.toLocaleString()} MMK)
                             </span>
                           </div>
                         ))}
                         {order.notes && (
-                          <div className="text-amber-600 dark:text-amber-300 pt-1">
+                          <div className="text-[var(--app-magenta-text)] pt-1">
                             Note: {order.notes}
                           </div>
                         )}
@@ -1719,7 +1733,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {activeTab === 'customers' && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg glass-surface-sub">
               {(
                 [
                   { id: 'all', label: language === 'my' ? 'အကောင့်အားလုံး' : 'All Users' },
@@ -1734,8 +1748,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onClick={() => setCustomerFilter(tab.id)}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer ${
                     customerFilter === tab.id
-                      ? 'bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-300 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] shadow-xs'
+                      : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                   }`}
                 >
                   {tab.label}
@@ -1746,8 +1760,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               {customerFilter === 'today' && (
                 <>
-                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800">
-                    <Calendar className="w-3.5 h-3.5 text-cyan-500" />
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg glass-input">
+                    <Calendar className="w-3.5 h-3.5 text-[var(--app-accent-text)]" />
                     <input
                       type="date"
                       value={selectedDate}
@@ -1768,23 +1782,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </>
               )}
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[var(--app-text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={customerSearch}
                   onChange={(e) => setCustomerSearch(e.target.value)}
                   placeholder="ID, name, location..."
-                  className="pl-8 pr-3 py-1.5 rounded-lg bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-cyan-500"
+                  className="pl-8 pr-3 py-1.5 rounded-lg glass-input text-xs outline-none"
                 />
               </div>
             </div>
           </div>
 
           {/* Customer Ledger Table */}
-          <div className="rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 overflow-x-auto">
+          <div className="rounded-xl glass-panel overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[820px]">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                <tr className="border-b border-[var(--app-glass-border)] text-xs text-[var(--app-text-muted)]">
                   <th className="py-3 px-4 font-semibold">User ID</th>
                   <th className="py-3 px-4 font-semibold">Name & Account Tier</th>
                   <th className="py-3 px-4 font-semibold">Location</th>
@@ -1794,10 +1808,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <th className="py-3 px-4 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-sm">
+              <tbody className="divide-y divide-[var(--app-glass-border)] text-sm">
                 {filteredCustomers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-10 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+                    <td colSpan={7} className="py-10 px-4 text-center text-xs text-[var(--app-text-muted)]">
                       {language === 'my'
                         ? 'Customer အကောင့်သစ်များ Gmail ဖြင့် ဝင်ရောက်မှာယူပြီးပါက ဤနေရာတွင် ပေါ်လာပါမည်။'
                         : 'No customer accounts yet — customers who verify via Gmail and place orders will appear here.'}
@@ -1810,19 +1824,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   return (
                     <tr
                       key={c.id}
-                      className={`hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors ${
-                        isVip && !isMaster ? 'bg-amber-500/[0.04]' : ''
+                      className={`hover:bg-[var(--app-glass-hover)] transition-colors ${
+                        isVip && !isMaster ? 'bg-[var(--app-magenta-soft)]' : ''
                       }`}
                     >
-                      <td className="py-3 px-4 font-mono-tabular text-xs text-cyan-600 dark:text-cyan-300 font-semibold">
+                      <td className="py-3 px-4 font-mono-tabular text-xs text-[var(--app-accent-text)] font-semibold">
                         {c.id}
                       </td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
                           {isVip ? (
-                            <Crown className="w-4 h-4 text-amber-400 shrink-0" />
+                            <Crown className="w-4 h-4 text-[var(--app-magenta-text)] shrink-0" />
                           ) : (
-                            <UserIcon className="w-4 h-4 text-slate-400 shrink-0" />
+                            <UserIcon className="w-4 h-4 text-[var(--app-text-muted)] shrink-0" />
                           )}
                           <div>
                             <div className="font-semibold flex items-center gap-1.5">
@@ -1830,22 +1844,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               <span
                                 className={`text-[11px] font-semibold ${
                                   isMaster
-                                    ? 'text-cyan-500'
+                                    ? 'text-[var(--app-accent-text)]'
                                     : isVip
-                                      ? 'text-amber-500'
-                                      : 'text-slate-400'
+                                      ? 'text-[var(--app-magenta-text)]'
+                                      : 'text-[var(--app-text-muted)]'
                                 }`}
                               >
                                 · {isMaster ? 'Admin' : isVip ? 'VIP Coupon' : 'Standard'}
                               </span>
                             </div>
-                            <div className="text-xs text-slate-500">{c.email}</div>
+                            <div className="text-xs text-[var(--app-text-muted)]">{c.email}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-300">
+                      <td className="py-3 px-4 text-xs text-[var(--app-text)]">
                         <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                          <MapPin className="w-3.5 h-3.5 text-[var(--app-text-muted)]" />
                           {c.location}
                         </span>
                       </td>
@@ -1853,7 +1867,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <button
                           type="button"
                           onClick={() => setExpandedCustomer(c)}
-                          className="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-300 hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[var(--app-accent-text)] hover:underline cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>{c.orderCount}</span>
@@ -1933,7 +1947,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   ? 'ငွေပေးချေမှု နည်းလမ်းများနှင့် စည်းကမ်းချက်များ'
                   : 'Payment Rules & Receiving Methods'}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[var(--app-text-muted)]">
                 {language === 'my'
                   ? 'Admin မှ Order Approve လုပ်လိုက်သည်နှင့် Customer ထံသို့ ဤငွေပေးချေမှုနည်းလမ်းများ အလိုအလျောက် ပို့ပေးပါမည်။'
                   : 'Active methods added here are automatically sent to customers once you approve their order.'}
@@ -1950,7 +1964,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Payment Rules Card: Cash on Delivery + Require Deposit (စရံငွေ) */}
-          <div className="p-5 rounded-2xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 divide-y divide-slate-200/70 dark:divide-slate-800/70">
+          <div className="p-5 rounded-2xl glass-panel divide-y divide-[var(--app-glass-border)]">
             {/* Row 1: Cash on Delivery */}
             <div className="pb-4 flex items-center justify-between gap-4">
               <div className="flex items-start gap-3.5">
@@ -1961,7 +1975,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div className="font-semibold text-sm">
                     {language === 'my' ? 'Cash on Delivery (ပစ္စည်းရောက်မှ ငွေရှင်း)' : 'Cash on Delivery'}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <div className="text-xs text-[var(--app-text-muted)] mt-0.5">
                     {language === 'my'
                       ? 'Customer များ ပစ္စည်းလက်ခံရရှိမှ ငွေသားဖြင့် ပေးချေနိုင်ပါသည်'
                       : 'Customers pay in cash when they receive the package'}
@@ -1977,7 +1991,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   handleUpdatePaymentSettings({ cashOnDelivery: !paymentConfig.cashOnDelivery })
                 }
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                  paymentConfig.cashOnDelivery ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                  paymentConfig.cashOnDelivery ? 'bg-emerald-500' : 'bg-[var(--app-glass-border)]'
                 }`}
               >
                 <span
@@ -2000,13 +2014,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                         paymentConfig.requireDeposit
                           ? 'bg-emerald-500/15 text-emerald-500'
-                          : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                          : 'glass-surface-sub text-[var(--app-text-muted)]'
                       }`}
                     >
                       {paymentConfig.requireDeposit ? 'Active' : 'Off'}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <div className="text-xs text-[var(--app-text-muted)] mt-0.5">
                     {language === 'my'
                       ? 'Customer များ ကြိုတင်စရံငွေလွှဲပြီး ငွေလွှဲပြေစာ Screenshot ပူးတွဲပေးပို့ရန် သတ်မှတ်ပါသည်'
                       : 'Customers must transfer a partial deposit upfront and attach payment receipt screenshot'}
@@ -2021,7 +2035,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     handleUpdatePaymentSettings({ requireDeposit: !paymentConfig.requireDeposit })
                   }
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                    paymentConfig.requireDeposit ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'
+                    paymentConfig.requireDeposit ? 'bg-emerald-500' : 'bg-[var(--app-glass-border)]'
                   }`}
                 >
                   <span
@@ -2033,8 +2047,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 w-56">
-                  <span className="text-xs font-semibold text-slate-400">MMK</span>
+                <div className="flex items-center gap-2 px-3 py-2 rounded-xl glass-input w-56">
+                  <span className="text-xs font-semibold text-[var(--app-text-muted)]">MMK</span>
                   <input
                     type="number"
                     min={0}
@@ -2058,15 +2072,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
           {/* Saved Payment Methods List or Empty State */}
           {paymentConfig.methods.length === 0 ? (
-            <div className="p-12 rounded-2xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center space-y-3">
-              <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-400">
+            <div className="p-12 rounded-2xl glass-panel flex flex-col items-center justify-center text-center space-y-3">
+              <div className="w-14 h-14 rounded-2xl glass-surface-sub flex items-center justify-center text-[var(--app-text-muted)]">
                 <CreditCard className="w-7 h-7" />
               </div>
               <div>
                 <h3 className="font-display font-bold text-base">
                   {language === 'my' ? 'ငွေလက်ခံနည်းလမ်း မရှိသေးပါ' : 'No payment methods'}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
+                <p className="text-xs text-[var(--app-text-muted)] mt-1 max-w-sm">
                   {language === 'my'
                     ? 'KBZPay၊ WavePay၊ Bank Account စသည့် ငွေလက်ခံနည်းလမ်းများ ထည့်သွင်းပြီး Customer အော်ဒါများ လက်ခံပါ။'
                     : 'Add your first payment method to start receiving orders.'}
@@ -2086,15 +2100,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               {paymentConfig.methods.map((method) => (
                 <div
                   key={method.id}
-                  className={`p-5 rounded-2xl bg-white/95 dark:bg-[#0c1021]/95 border flex flex-col justify-between gap-4 transition-colors ${
+                  className={`p-5 rounded-2xl glass-panel flex flex-col justify-between gap-4 transition-colors ${
                     method.active
-                      ? 'border-cyan-500/40'
-                      : 'border-slate-200 dark:border-slate-800 opacity-75'
+                      ? 'border-[var(--app-accent-border)]'
+                      : 'opacity-75'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-500 flex items-center justify-center shrink-0">
+                      <div className="w-10 h-10 rounded-xl bg-[var(--app-accent-soft)] text-[var(--app-accent-text)] flex items-center justify-center shrink-0">
                         <Wallet className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
@@ -2106,20 +2120,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                               method.active
                                 ? 'bg-emerald-500/15 text-emerald-500'
-                                : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                                : 'glass-surface-sub text-[var(--app-text-muted)]'
                             }`}
                           >
                             {method.active ? 'Active' : 'Paused'}
                           </span>
                         </div>
-                        <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                        <div className="text-xs text-[var(--app-text)] mt-1">
                           {method.accountName}
                         </div>
-                        <div className="font-mono-tabular text-sm font-bold text-cyan-600 dark:text-cyan-300 mt-0.5">
+                        <div className="font-mono-tabular text-sm font-bold text-[var(--app-accent-text)] mt-0.5">
                           {method.phoneNumber}
                         </div>
                         {method.notes && (
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                          <p className="text-xs text-[var(--app-text-muted)] mt-1.5">
                             {method.notes}
                           </p>
                         )}
@@ -2135,7 +2149,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                             url: method.qrCodeUrl,
                           })
                         }
-                        className="w-16 h-16 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white shrink-0 hover:ring-2 hover:ring-cyan-400 cursor-pointer"
+                        className="w-16 h-16 rounded-xl overflow-hidden border border-[var(--app-glass-border)] bg-white shrink-0 hover:ring-2 hover:ring-[var(--app-accent)] cursor-pointer"
                         title="View QR Code"
                       >
                         <img
@@ -2147,11 +2161,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-200/70 dark:border-slate-800/70">
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--app-glass-border)]">
                     <button
                       type="button"
                       onClick={() => handleTogglePaymentMethodActive(method)}
-                      className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-cyan-500 cursor-pointer"
+                      className="text-xs font-semibold text-[var(--app-text-muted)] hover:text-[var(--app-accent-text)] cursor-pointer"
                     >
                       {method.active
                         ? language === 'my'
@@ -2200,18 +2214,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           label: string;
           accent: string;
         }> = [
-          { id: 'traditional', label: t(language, 'catTraditional'), accent: 'text-amber-500 border-amber-500/35' },
+          { id: 'traditional', label: t(language, 'catTraditional'), accent: 'text-[var(--app-magenta-text)] border-[var(--app-magenta-border)]' },
           { id: 'grill', label: t(language, 'catGrill'), accent: 'text-rose-500 border-rose-500/35' },
           { id: 'sides', label: t(language, 'catSides'), accent: 'text-emerald-500 border-emerald-500/35' },
-          { id: 'drinks', label: t(language, 'catDrinks'), accent: 'text-cyan-500 border-cyan-500/35' },
+          { id: 'drinks', label: t(language, 'catDrinks'), accent: 'text-[var(--app-accent-text)] border-[var(--app-accent-border)]' },
         ];
 
         const renderDishCard = (item: MenuItem) => (
           <div
             key={item.id}
-            className="rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col"
+            className="rounded-xl glass-product-card overflow-hidden flex flex-col"
           >
-            <div className="relative aspect-[16/10] bg-slate-900 overflow-hidden">
+            <div className="relative aspect-[16/10] bg-[#020306] overflow-hidden">
               <img
                 src={item.imageUrl}
                 alt={item.nameEn}
@@ -2221,11 +2235,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }`}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-              <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/65 backdrop-blur-xs text-[11px] font-mono-tabular font-bold text-amber-300">
+              <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-[#020306]/75 backdrop-blur-xs text-[11px] font-mono-tabular font-bold text-[#FF9E0D] dark:text-[#FC36BE] border border-white/15">
                 {item.priceMmk.toLocaleString()} MMK
               </div>
               <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                <div className="text-[11px] uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                <div className="text-[11px] uppercase tracking-wider text-[#7CE6FC] flex items-center gap-1.5">
                   <span>{item.spiceLevel}</span>
                   {item.isSignature && <span>· Signature</span>}
                 </div>
@@ -2236,10 +2250,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div className="p-3.5 flex-1 flex flex-col justify-between gap-3">
-              <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
+              <p className="text-xs text-[var(--app-text-muted)] line-clamp-2">
                 {language === 'my' ? item.descriptionMy : item.descriptionEn}
               </p>
-              <div className="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-800/70">
+              <div className="flex items-center justify-between pt-2 border-t border-[var(--app-glass-border)]">
                 <RippleButton
                   variant={item.available ? 'success' : 'secondary'}
                   onClick={() => handleToggleDishAvailability(item)}
@@ -2288,13 +2302,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onClick={() =>
                       setMenuCategoryFilter(active ? 'all' : cat.id)
                     }
-                    className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`p-4 rounded-xl border text-left transition-all cursor-pointer glass-panel ${
                       active
-                        ? 'bg-cyan-500/10 border-cyan-500 shadow-sm'
-                        : 'bg-white/90 dark:bg-[#0c1021]/90 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
+                        ? 'ring-2 ring-[var(--app-accent)] border-[var(--app-accent-border)]'
+                        : 'hover:border-[var(--app-accent-border)]'
                     }`}
                   >
-                    <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    <div className="text-xs text-[var(--app-text-muted)] truncate">
                       {cat.label}
                     </div>
                     <div className="flex items-baseline justify-between mt-1.5">
@@ -2312,14 +2326,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* Filter Tabs & Search */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg glass-surface-sub">
                 <button
                   type="button"
                   onClick={() => setMenuCategoryFilter('all')}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer ${
                     menuCategoryFilter === 'all'
-                      ? 'bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-300 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] shadow-xs'
+                      : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                   }`}
                 >
                   {t(language, 'allCategories')} ({menu.length})
@@ -2333,8 +2347,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       onClick={() => setMenuCategoryFilter(cat.id)}
                       className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer ${
                         menuCategoryFilter === cat.id
-                          ? 'bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-300 shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400'
+                          ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] shadow-xs'
+                          : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                       }`}
                     >
                       {cat.label} ({count})
@@ -2345,13 +2359,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
               <div className="flex items-center gap-2">
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-3.5 h-3.5 text-[var(--app-text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={menuSearch}
                     onChange={(e) => setMenuSearch(e.target.value)}
                     placeholder={language === 'my' ? 'ဟင်းပွဲရှာရန်...' : 'Filter dishes...'}
-                    className="pl-8 pr-3 py-1.5 rounded-lg bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-cyan-500"
+                    className="pl-8 pr-3 py-1.5 rounded-lg glass-input text-xs outline-none"
                   />
                 </div>
                 <RippleButton
@@ -2373,10 +2387,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   const catItems = menu.filter((m) => m.category === cat.id);
                   return (
                     <section key={cat.id} className="space-y-3">
-                      <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+                      <div className="flex items-center justify-between pb-2 border-b border-[var(--app-glass-border)]">
                         <div className="flex items-center gap-2.5">
                           <h2 className="font-display font-bold text-lg">{cat.label}</h2>
-                          <span className="font-mono-tabular text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          <span className="font-mono-tabular text-xs font-semibold px-2 py-0.5 rounded glass-surface-sub">
                             {catItems.length} {language === 'my' ? 'မျိုး' : 'items'}
                           </span>
                         </div>
@@ -2408,7 +2422,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* ==================== TAB 5: COUPONS & VIP ACCOUNTS ==================== */}
       {activeTab === 'coupons' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-1 p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 h-fit">
+          <div className="lg:col-span-1 p-5 rounded-xl glass-panel h-fit">
             <h2 className="font-display font-bold text-lg mb-4">
               {language === 'my' ? 'ကူပွန်အသစ် ဖန်တီးရန်' : 'Create Coupon Type'}
             </h2>
@@ -2421,7 +2435,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={couponForm.code}
                   onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
                   placeholder="SHWEVIP25"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-sm font-mono-tabular outline-none"
                 />
               </div>
               <div>
@@ -2432,7 +2446,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={couponForm.titleEn}
                   onChange={(e) => setCouponForm({ ...couponForm, titleEn: e.target.value })}
                   placeholder="Weekend Charcoal Grill Special"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                 />
               </div>
               <div>
@@ -2442,7 +2456,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={couponForm.titleMy}
                   onChange={(e) => setCouponForm({ ...couponForm, titleMy: e.target.value })}
                   placeholder="စနေ/တနင်္ဂနွေ အထူးလျှော့ဈေး"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2.5">
@@ -2456,7 +2470,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         discountType: e.target.value as 'percent' | 'fixed',
                       })
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none"
+                    className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                   >
                     <option value="percent">Percent (%)</option>
                     <option value="fixed">Fixed (MMK)</option>
@@ -2472,7 +2486,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onChange={(e) =>
                       setCouponForm({ ...couponForm, discountValue: Number(e.target.value) })
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular outline-none"
+                    className="w-full px-3 py-2 rounded-lg glass-input text-sm font-mono-tabular outline-none"
                   />
                 </div>
               </div>
@@ -2485,7 +2499,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onChange={(e) =>
                     setCouponForm({ ...couponForm, minSpend: Number(e.target.value) })
                   }
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular outline-none"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-sm font-mono-tabular outline-none"
                 />
               </div>
               <label className="flex items-center gap-2 text-xs font-medium cursor-pointer pt-1">
@@ -2493,9 +2507,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   type="checkbox"
                   checked={couponForm.vipOnly}
                   onChange={(e) => setCouponForm({ ...couponForm, vipOnly: e.target.checked })}
-                  className="rounded border-slate-400"
+                  className="rounded border-[var(--app-glass-border)]"
                 />
-                <Crown className="w-3.5 h-3.5 text-amber-400" />
+                <Crown className="w-3.5 h-3.5 text-[var(--app-magenta-text)]" />
                 <span>Exclusive to VIP Coupon Accounts only</span>
               </label>
 
@@ -2510,27 +2524,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {coupons.map((c) => (
               <div
                 key={c.id}
-                className={`p-4 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border flex flex-wrap items-center justify-between gap-4 ${
-                  c.vipOnly ? 'border-amber-400/50' : 'border-slate-200 dark:border-slate-800'
+                className={`p-4 rounded-xl glass-panel flex flex-wrap items-center justify-between gap-4 ${
+                  c.vipOnly ? 'border-[var(--app-magenta-border)]' : ''
                 }`}
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono-tabular font-bold text-base text-cyan-600 dark:text-cyan-300">
+                    <span className="font-mono-tabular font-bold text-base text-[var(--app-accent-text)]">
                       {c.code}
                     </span>
                     {c.vipOnly && (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-500">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--app-magenta-text)]">
                         <Crown className="w-3.5 h-3.5" />
                         VIP Only
                       </span>
                     )}
-                    <span className="text-xs text-slate-500">· Used {c.usageCount}×</span>
+                    <span className="text-xs text-[var(--app-text-muted)]">· Used {c.usageCount}×</span>
                   </div>
                   <div className="text-sm font-medium mt-0.5">
                     {language === 'my' ? c.titleMy : c.titleEn}
                   </div>
-                  <div className="text-xs text-slate-500 font-mono-tabular mt-1">
+                  <div className="text-xs text-[var(--app-text-muted)] font-mono-tabular mt-1">
                     {c.discountType === 'percent'
                       ? `${c.discountValue}% off`
                       : `${c.discountValue.toLocaleString()} MMK off`}{' '}
@@ -2564,16 +2578,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {activeTab === 'ai_agent' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-1 space-y-3">
-            <div className="p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800">
+            <div className="p-5 rounded-xl glass-panel">
               <div className="flex items-center gap-2.5 mb-2">
-                <div className="w-9 h-9 rounded-full bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-full bg-[var(--app-accent-soft)] text-[var(--app-accent-text)] flex items-center justify-center">
                   <Bot className="w-5 h-5" />
                 </div>
                 <div>
                   <h2 className="font-display font-bold text-base">
                     {language === 'my' ? 'အမြန်စာရင်းတွက်ချက်မှု' : 'Quick Accounting Prompts'}
                   </h2>
-                  <p className="text-xs text-slate-500">Live database-grounded Gemini 4</p>
+                  <p className="text-xs text-[var(--app-text-muted)]">Live database-grounded Gemini 4</p>
                 </div>
               </div>
 
@@ -2603,7 +2617,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     disabled={aiLoading}
                     className="w-full !justify-start !text-left !whitespace-normal px-3 py-2.5 text-xs leading-relaxed"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--app-magenta-text)] shrink-0" />
                     <span>{language === 'my' ? q.my : q.en}</span>
                   </RippleButton>
                 ))}
@@ -2611,7 +2625,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
-          <div className="lg:col-span-2 flex flex-col h-[580px] rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 overflow-hidden">
+          <div className="lg:col-span-2 flex flex-col h-[580px] rounded-xl glass-panel overflow-hidden">
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {aiMessages.map((msg, i) => (
                 <div
@@ -2621,19 +2635,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
                       msg.role === 'user'
-                        ? 'bg-cyan-500 text-slate-950 font-medium'
-                        : 'bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100'
+                        ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] font-medium'
+                        : 'glass-surface-sub text-[var(--app-text)]'
                     }`}
                   >
                     {msg.text}
                   </div>
-                  <span className="text-[11px] font-mono-tabular text-slate-400 mt-1 px-1">
+                  <span className="text-[11px] font-mono-tabular text-[var(--app-text-muted)] mt-1 px-1">
                     {msg.time}
                   </span>
                 </div>
               ))}
               {aiLoading && (
-                <div className="text-xs text-cyan-400 font-mono-tabular">
+                <div className="text-xs text-[var(--app-accent-text)] font-mono-tabular">
                   Analyzing live orders, coupons & daily ledger...
                 </div>
               )}
@@ -2644,7 +2658,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 e.preventDefault();
                 sendAiPrompt();
               }}
-              className="p-3 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2"
+              className="p-3 border-t border-[var(--app-glass-border)] flex items-center gap-2"
             >
               <input
                 type="text"
@@ -2655,7 +2669,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     ? 'စာရင်းတွက်ချက်မှုအကြောင်း မေးမြန်းပါ...'
                     : 'Ask AI Agent about revenue, margins, coupons, or daily buyers...'
                 }
-                className="flex-1 px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+                className="flex-1 px-3.5 py-2.5 rounded-lg glass-input text-sm outline-none"
               />
               <RippleButton type="submit" disabled={aiLoading || !aiPrompt.trim()} className="px-4 py-2.5 text-xs">
                 <Send className="w-4 h-4" />
@@ -2670,9 +2684,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {activeTab === 'user_guide' && (
         <div className="space-y-6">
           {/* Top Action Strip */}
-          <div className="p-4 sm:p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+          <div className="p-4 sm:p-5 rounded-xl glass-panel flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/35 text-sky-500 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[var(--app-accent-soft)] border border-[var(--app-accent-border)] text-[var(--app-accent-text)] flex items-center justify-center shrink-0">
                 <HelpCircle className="w-5 h-5" />
               </div>
               <div>
@@ -2681,7 +2695,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     ? 'Customer အသုံးပြုနည်း Auto-Reply Bot စီမံခန့်ခွဲရန်'
                     : 'Customer User Guide (Telegram Bot Auto-Reply)'}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[var(--app-text-muted)]">
                   {language === 'my'
                     ? 'Customer ဘက်မှ မေးခွန်းခလုတ်များ နှိပ်လိုက်သည်နှင့် ချက်ချင်းပြန်ပို့မည့် အဖြေစာသားများကို ဤနေရာတွင် ပြင်ဆင်နိုင်ပါသည်။'
                     : 'Configure bottom question buttons and instant auto-reply messages shown to customers.'}
@@ -2697,8 +2711,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 }
                 className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                   guideDraft.enabled
-                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300'
-                    : 'bg-slate-100 dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-500'
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-500'
+                    : 'glass-surface-sub text-[var(--app-text-muted)]'
                 }`}
               >
                 <Power className="w-3.5 h-3.5" />
@@ -2735,9 +2749,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* Left Editor Column */}
             <div className="xl:col-span-7 space-y-6">
               {/* Bot Name & Greeting Messages */}
-              <div className="p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="p-5 rounded-xl glass-panel space-y-4">
                 <h3 className="font-display font-bold text-base flex items-center gap-2">
-                  <Bot className="w-4 h-4 text-sky-500" />
+                  <Bot className="w-4 h-4 text-[var(--app-accent-text)]" />
                   <span>
                     {language === 'my'
                       ? 'Bot အမည်နှင့် ကြိုဆိုစာသား'
@@ -2757,7 +2771,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         setGuideDraft((prev) => ({ ...prev, botNameMy: e.target.value }))
                       }
                       placeholder="ရွှေမန္တလေး အသုံးပြုနည်း Bot"
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-sky-500"
+                      className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                     />
                   </div>
                   <div>
@@ -2771,7 +2785,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         setGuideDraft((prev) => ({ ...prev, botNameEn: e.target.value }))
                       }
                       placeholder="Shwe Mandalay Guide Bot"
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-sky-500"
+                      className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                     />
                   </div>
                 </div>
@@ -2792,7 +2806,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           welcomeMessageMy: e.target.value,
                         }))
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-sky-500"
+                      className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                     />
                   </div>
                   <div>
@@ -2810,7 +2824,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           welcomeMessageEn: e.target.value,
                         }))
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-sky-500"
+                      className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                     />
                   </div>
                 </div>
@@ -2831,7 +2845,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           fallbackMessageMy: e.target.value,
                         }))
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-sky-500"
+                      className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                     />
                   </div>
                   <div>
@@ -2849,14 +2863,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                           fallbackMessageEn: e.target.value,
                         }))
                       }
-                      className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-sky-500"
+                      className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Bottom Question Buttons & Auto-Reply Answers List */}
-              <div className="p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 space-y-4">
+              <div className="p-5 rounded-xl glass-panel space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="font-display font-bold text-base">
@@ -2864,7 +2878,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         ? `Bottom မေးခွန်းခလုတ်များနှင့် Auto-Reply အဖြေများ (${guideDraft.buttons.length})`
                         : `Bottom Question Buttons & Auto-Reply Answers (${guideDraft.buttons.length})`}
                     </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[11px] text-[var(--app-text-muted)]">
                       {language === 'my'
                         ? 'မြန်မာဘာသာ တစ်မျိုးတည်းသာ ရေးလိုပါက English အကွက်ကို ဗလာထားနိုင်ပါသည် (အလိုအလျောက် ကူးယူဖော်ပြပေးပါမည်)။'
                         : 'You can fill Burmese only or both languages — empty fields mirror automatically on save.'}
@@ -2875,7 +2889,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onClick={handleAddGuideButton}
                     className="px-3.5 py-2 text-xs font-semibold"
                   >
-                    <Plus className="w-4 h-4 text-sky-500" />
+                    <Plus className="w-4 h-4 text-[var(--app-accent-text)]" />
                     <span>
                       {language === 'my' ? 'မေးခွန်းအသစ်ထည့်မည်' : 'Add Question Button'}
                     </span>
@@ -2883,8 +2897,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </div>
 
                 {guideDraft.buttons.length === 0 ? (
-                  <div className="p-8 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-2">
-                    <p className="text-xs text-slate-500">
+                  <div className="p-8 rounded-xl border border-dashed border-[var(--app-glass-border)] text-center space-y-2">
+                    <p className="text-xs text-[var(--app-text-muted)]">
                       {language === 'my'
                         ? 'မေးခွန်းခလုတ် မရှိသေးပါ။ အသစ်ထည့်သွင်းပါ။'
                         : 'No bottom question buttons yet. Add your first question.'}
@@ -2895,15 +2909,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     {guideDraft.buttons.map((btn, idx) => (
                       <div
                         key={btn.id}
-                        className={`p-4 rounded-xl border space-y-3 transition-opacity ${
-                          btn.active
-                            ? 'bg-slate-50/80 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800'
-                            : 'bg-slate-100/60 dark:bg-slate-900/30 border-slate-200/60 dark:border-slate-800/60 opacity-70'
+                        className={`p-4 rounded-xl border space-y-3 transition-opacity glass-surface-sub ${
+                          btn.active ? '' : 'opacity-65'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono-tabular text-xs font-bold px-2 py-0.5 rounded bg-sky-500/15 text-sky-600 dark:text-sky-300">
+                            <span className="font-mono-tabular text-xs font-bold px-2 py-0.5 rounded bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]">
                               #{idx + 1}
                             </span>
                             <button
@@ -2913,8 +2925,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               }
                               className={`px-2 py-0.5 rounded text-[11px] font-semibold cursor-pointer ${
                                 btn.active
-                                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
-                                  : 'bg-slate-200 dark:bg-slate-800 text-slate-500'
+                                  ? 'bg-emerald-500/15 text-emerald-500'
+                                  : 'glass-surface-sub text-[var(--app-text-muted)]'
                               }`}
                             >
                               {btn.active
@@ -2933,7 +2945,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               disabled={idx === 0}
                               onClick={() => handleMoveGuideButton(idx, -1)}
                               title="Move up"
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-sky-500 disabled:opacity-35 cursor-pointer"
+                              className="p-1.5 rounded-lg glass-surface-sub text-[var(--app-text-muted)] hover:text-[var(--app-accent-text)] disabled:opacity-35 cursor-pointer"
                             >
                               <ArrowUp className="w-3.5 h-3.5" />
                             </button>
@@ -2942,7 +2954,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                               disabled={idx === guideDraft.buttons.length - 1}
                               onClick={() => handleMoveGuideButton(idx, 1)}
                               title="Move down"
-                              className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-sky-500 disabled:opacity-35 cursor-pointer"
+                              className="p-1.5 rounded-lg glass-surface-sub text-[var(--app-text-muted)] hover:text-[var(--app-accent-text)] disabled:opacity-35 cursor-pointer"
                             >
                               <ArrowDown className="w-3.5 h-3.5" />
                             </button>
@@ -2959,7 +2971,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                            <label className="block text-[11px] font-semibold text-[var(--app-text-muted)] mb-1">
                               {language === 'my'
                                 ? 'Bottom ခလုတ် မေးခွန်းစာသား (မြန်မာ)'
                                 : 'Bottom Button Question (Burmese)'}
@@ -2971,11 +2983,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 handleUpdateGuideButton(btn.id, { labelMy: e.target.value })
                               }
                               placeholder="ဥပမာ - 🍽️ ဘယ်လို မှာယူရမလဲ?"
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-sky-500"
+                              className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                            <label className="block text-[11px] font-semibold text-[var(--app-text-muted)] mb-1">
                               {language === 'my'
                                 ? 'Bottom ခလုတ် မေးခွန်းစာသား (English - Optional)'
                                 : 'Bottom Button Question (English)'}
@@ -2987,14 +2999,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 handleUpdateGuideButton(btn.id, { labelEn: e.target.value })
                               }
                               placeholder="e.g. How to Place an Order?"
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-sky-500"
+                              className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                             />
                           </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                            <label className="block text-[11px] font-semibold text-[var(--app-text-muted)] mb-1">
                               {language === 'my'
                                 ? 'Auto-Reply ပြန်ပို့မည့် အဖြေစာသား (မြန်မာ)'
                                 : 'Auto-Reply Answer Message (Burmese)'}
@@ -3006,11 +3018,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 handleUpdateGuideButton(btn.id, { answerMy: e.target.value })
                               }
                               placeholder="Customer ဒီခလုတ်ကို နှိပ်ရင် Bot က ပြန်ပို့ပေးမယ့် အဖြေစာသားကို ရေးပါ..."
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-sky-500"
+                              className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                            <label className="block text-[11px] font-semibold text-[var(--app-text-muted)] mb-1">
                               {language === 'my'
                                 ? 'Auto-Reply ပြန်ပို့မည့် အဖြေစာသား (English - Optional)'
                                 : 'Auto-Reply Answer Message (English)'}
@@ -3022,7 +3034,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                                 handleUpdateGuideButton(btn.id, { answerEn: e.target.value })
                               }
                               placeholder="Auto-reply message in English..."
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-sky-500"
+                              className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                             />
                           </div>
                         </div>
@@ -3054,10 +3066,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             {/* Right Live Customer Telegram Bot Preview */}
             <div className="xl:col-span-5 xl:sticky xl:top-6 space-y-2.5">
               <div className="flex items-center justify-between px-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-sky-500">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--app-accent-text)]">
                   {language === 'my' ? 'Customer ဘက်တွင် မြင်ရမည့် Live Preview' : 'Live Customer Bot Preview'}
                 </span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] text-[var(--app-text-muted)]">
                   {language === 'my' ? 'ခလုတ်နှိပ်၍ စမ်းသပ်နိုင်သည်' : 'Click buttons below to test'}
                 </span>
               </div>
@@ -3071,18 +3083,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </div>
       )}
 
-      {/* ==================== TAB 8: SETTINGS (THEME, LANGUAGE & BACKGROUND) ==================== */}
-      {activeTab === 'settings' && (
+      {/* ==================== TAB 8: SETTINGS (COLOR THEORY, THEME & BACKGROUND) ==================== */}
+      {activeTab === 'settings' && (() => {
+        const activePalette =
+          BACKGROUND_PRESETS.find((p) => p.id === settings.backgroundPreset) || BACKGROUND_PRESETS[0];
+        return (
         <div className="max-w-3xl space-y-6">
-          <div className="p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-5 rounded-2xl glass-panel space-y-4">
             <h2 className="font-display font-bold text-lg">
               {language === 'my' ? 'အလင်း / အမှောင် နှင့် ဘာသာစကား' : 'Appearance & Language'}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="flex items-center justify-between p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between p-3.5 rounded-xl glass-surface-sub">
                 <div>
                   <div className="text-sm font-semibold">Theme Mode</div>
-                  <div className="text-xs text-slate-500">Light & Dark Mode</div>
+                  <div className="text-xs text-[var(--app-text-muted)]">Light & Dark Mode</div>
                 </div>
                 <RippleButton
                   variant="secondary"
@@ -3091,15 +3106,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   }
                   className="px-3 py-1.5 text-xs"
                 >
-                  {settings.theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+                  {settings.theme === 'dark' ? <Sun className="w-4 h-4 text-[var(--app-magenta-text)]" /> : <Moon className="w-4 h-4" />}
                   <span>{settings.theme === 'dark' ? 'Switch Light' : 'Switch Dark'}</span>
                 </RippleButton>
               </div>
 
-              <div className="flex items-center justify-between p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between p-3.5 rounded-xl glass-surface-sub">
                 <div>
                   <div className="text-sm font-semibold">{t(language, 'languageLabel')}</div>
-                  <div className="text-xs text-slate-500">English / မြန်မာ</div>
+                  <div className="text-xs text-[var(--app-text-muted)]">English / မြန်မာ</div>
                 </div>
                 <RippleButton
                   variant="secondary"
@@ -3112,25 +3127,89 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 space-y-4">
-            <h2 className="font-display font-bold text-lg">
-              {language === 'my' ? 'နောက်ခံဒီဇိုင်း ပြောင်းလဲရန်' : 'Background Atmosphere Switcher'}
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="p-5 rounded-2xl glass-panel space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display font-bold text-lg">
+                  {language === 'my'
+                    ? 'Color Theory အရောင်တွဲဖက်မှု နှင့် နောက်ခံဒီဇိုင်း'
+                    : 'Color Theory Palette & Background Switcher'}
+                </h2>
+                <p className="text-xs text-[var(--app-text-muted)] mt-0.5">
+                  {language === 'my'
+                    ? 'နောက်ခံအရောင် ပြောင်းလိုက်သည်နှင့် စာသားအရောင်နှင့် ဖန်သားခလုတ် (Glass Button) အရောင်များ အလိုအလျောက် လိုက်ဖက်ညီစွာ ပြောင်းလဲပါမည်'
+                    : 'Changing the background automatically adapts text contrast, glass panels, and Glass Button colors via 60-30-10 Color Theory'}
+                </p>
+              </div>
+            </div>
+
+            {/* Active Color Theory Harmony Breakdown (Background -> Text -> Glass Button) */}
+            <div className="p-3.5 rounded-xl glass-surface-sub flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="space-y-0.5">
+                <div className="font-semibold">
+                  {language === 'my' ? activePalette.labelMy : activePalette.labelEn}
+                </div>
+                <div className="text-[11px] text-[var(--app-text-muted)]">
+                  {language === 'my' ? activePalette.harmonyMy : activePalette.harmonyEn}
+                </div>
+              </div>
+              <div className="flex items-center gap-3 font-mono-tabular text-[11px]">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="w-4 h-4 rounded-md border border-[var(--app-glass-border)]"
+                    style={{ backgroundColor: activePalette.bgHex }}
+                  />
+                  <span>BG {activePalette.bgHex}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="w-4 h-4 rounded-md border border-[var(--app-glass-border)]"
+                    style={{ backgroundColor: activePalette.textHex }}
+                  />
+                  <span>Text {activePalette.textHex}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="w-4 h-4 rounded-md border border-[var(--app-glass-border)]"
+                    style={{ backgroundColor: activePalette.buttonHex }}
+                  />
+                  <span>Accent {activePalette.buttonHex}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {BACKGROUND_PRESETS.map((preset) => {
                 const active = settings.backgroundPreset === preset.id;
                 return (
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() => handleUpdateSettings({ backgroundPreset: preset.id, customBackgroundUrl: '' })}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                    onClick={() =>
+                      handleUpdateSettings({
+                        backgroundPreset: preset.id,
+                        theme: preset.id === 'alabaster_day' ? 'light' : 'dark',
+                        customBackgroundUrl: '',
+                      })
+                    }
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer glass-surface-sub ${
                       active
-                        ? 'border-cyan-500 ring-2 ring-cyan-500/30'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-cyan-500/40'
+                        ? 'ring-2 ring-[var(--app-accent)] border-[var(--app-accent-border)]'
+                        : 'hover:border-[var(--app-accent-border)]'
                     }`}
                   >
-                    <div className={`h-14 rounded-lg mb-2 border border-white/10 ${preset.previewClass}`} />
+                    <div className={`h-14 rounded-lg mb-2 border border-white/15 p-2 flex items-end justify-between ${preset.previewClass}`}>
+                      <span
+                        className="text-[10px] font-bold"
+                        style={{ color: preset.textHex }}
+                      >
+                        Aa
+                      </span>
+                      <span
+                        className="w-6 h-3 rounded-sm border border-white/30"
+                        style={{ backgroundColor: preset.buttonHex }}
+                      />
+                    </div>
                     <div className="text-xs font-semibold">
                       {language === 'my' ? preset.labelMy : preset.labelEn}
                     </div>
@@ -3149,7 +3228,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   defaultValue={settings.customBackgroundUrl}
                   id="custom-bg-input"
                   placeholder="https://... or /src/assets/images/hero_myanmar_grill_1794755934858.jpg"
-                  className="flex-1 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-cyan-500"
+                  className="flex-1 px-3 py-2 rounded-lg glass-surface-sub text-xs outline-none focus:border-[var(--app-accent)]"
                 />
                 <RippleButton
                   variant="primary"
@@ -3166,10 +3245,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Gmail Verification Code Sender (SMTP) */}
-          <div className="p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 space-y-4">
+          <div className="p-5 rounded-xl glass-panel space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-500 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[var(--app-magenta-soft)] border border-[var(--app-magenta-border)] text-[var(--app-magenta-text)] flex items-center justify-center shrink-0">
                   <Mail className="w-4 h-4" />
                 </div>
                 <div>
@@ -3178,7 +3257,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       ? 'Gmail Password Reset Code စနစ် (SMTP)'
                       : 'Gmail Password Reset Code Sender (SMTP)'}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--app-text-muted)]">
                     {language === 'my'
                       ? 'Password မေ့သွားသူများ၏ Gmail ထံသို့ ဂဏန်း ၆ လုံး Verification Code ပို့ပေးရန်'
                       : 'Sends 6-digit verification codes to customer or admin Gmail when resetting passwords'}
@@ -3189,7 +3268,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 className={`px-2.5 py-1 rounded-md border text-[11px] font-bold ${
                   smtpStatus.configured
                     ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
-                    : 'bg-amber-500/15 text-amber-500 border-amber-500/30'
+                    : 'bg-[var(--app-magenta-soft)] text-[var(--app-magenta-text)] border-[var(--app-magenta-border)]'
                 }`}
               >
                 {smtpStatus.configured
@@ -3211,7 +3290,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={smtpEmailInput}
                   onChange={(e) => setSmtpEmailInput(e.target.value)}
                   placeholder="yourshop@gmail.com"
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                 />
               </div>
 
@@ -3224,12 +3303,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={smtpAppPassInput}
                   onChange={(e) => setSmtpAppPassInput(e.target.value)}
                   placeholder={smtpStatus.configured ? '•••••••••••• (leave blank to keep)' : 'xxxx xxxx xxxx xxxx'}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono-tabular outline-none focus:border-cyan-500"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-xs font-mono-tabular outline-none"
                 />
               </div>
 
               <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1">
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-[var(--app-text-muted)]">
                   {language === 'my'
                     ? 'Google Account → Security → 2-Step Verification → App Passwords မှ ၁၆ လုံး Password ယူ၍ ထည့်သွင်းပါ။'
                     : 'Generate a 16-character App Password in Google Account → Security → 2-Step Verification → App passwords.'}
@@ -3266,7 +3345,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
 
           {/* Daily Accounting & Order Restart Card */}
-          <div className="p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-rose-500/35 space-y-4">
+          <div className="p-5 rounded-xl glass-panel border-rose-500/35 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-500 flex items-center justify-center shrink-0">
@@ -3278,7 +3357,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       ? 'နေ့စဉ်စာရင်းနှင့် Order များ အစကပြန်စရန် (Restart)'
                       : 'Daily Accounting & Order Restart'}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--app-text-muted)]">
                     {language === 'my'
                       ? 'နေ့စဉ်စာရင်းရှင်းလင်းရန် (သို့) Demo ပြသရန် Order နှင့် ဝင်ငွေစာရင်းများကို 0 မှ ပြန်စနိုင်ပါသည်'
                       : 'Clear current local orders, daily revenue, and coupon usage counters to start a fresh daily ledger'}
@@ -3297,63 +3376,64 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <div className="text-slate-500 dark:text-slate-400">
+              <div className="p-3 rounded-lg glass-surface-sub">
+                <div className="text-[var(--app-text-muted)]">
                   {language === 'my' ? 'လက်ရှိ Order စုစုပေါင်း' : 'Current Local Orders'}
                 </div>
                 <div className="font-mono-tabular text-base font-bold mt-1">
                   {orders.length} {language === 'my' ? 'ခု' : 'orders'}
                 </div>
               </div>
-              <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <div className="text-slate-500 dark:text-slate-400">
+              <div className="p-3 rounded-lg glass-surface-sub">
+                <div className="text-[var(--app-text-muted)]">
                   {language === 'my' ? 'လက်ရှိ ဝင်ငွေစုစုပေါင်း' : 'Current Recorded Revenue'}
                 </div>
-                <div className="font-mono-tabular text-base font-bold text-cyan-500 mt-1">
+                <div className="font-mono-tabular text-base font-bold text-[var(--app-accent-text)] mt-1">
                   {(analytics?.totalRevenue || 0).toLocaleString()} MMK
                 </div>
               </div>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ==================== MODALS ==================== */}
       {/* Expanded Customer Order History Modal */}
       {expandedCustomer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
-          <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="w-full max-w-2xl rounded-2xl glass-panel p-6 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--app-glass-border)]">
               <div>
                 <h3 className="font-display font-bold text-lg">
                   {expandedCustomer.name} — Order History
                 </h3>
-                <p className="text-xs text-slate-500 font-mono-tabular">
+                <p className="text-xs text-[var(--app-text-muted)] font-mono-tabular">
                   {expandedCustomer.id} · {expandedCustomer.location}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setExpandedCustomer(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="mt-4 space-y-3">
               {expandedCustomer.orders.length === 0 ? (
-                <p className="text-sm text-slate-500 py-6 text-center">No orders placed yet.</p>
+                <p className="text-sm text-[var(--app-text-muted)] py-6 text-center">No orders placed yet.</p>
               ) : (
                 expandedCustomer.orders.map((o) => (
                   <div
                     key={o.id}
-                    className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs space-y-1.5"
+                    className="p-3.5 rounded-xl glass-surface-sub text-xs space-y-1.5"
                   >
                     <div className="flex items-center justify-between font-mono-tabular">
-                      <span className="font-bold text-cyan-500">{o.id}</span>
+                      <span className="font-bold text-[var(--app-accent-text)]">{o.id}</span>
                       <span className="font-bold">{o.totalPrice.toLocaleString()} MMK</span>
                     </div>
-                    <div className="text-slate-500">
+                    <div className="text-[var(--app-text-muted)]">
                       {new Date(o.createdAt).toLocaleString()} ·{' '}
                       {o.pricingType === 'coupon' ? `Coupon (${o.couponCode})` : 'Regular'} ·{' '}
                       <span className="uppercase font-semibold">{o.status}</span>
@@ -3378,8 +3458,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Edit Customer Modal */}
       {editingCustomer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl">
-            <h3 className="font-display font-bold text-lg pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="w-full max-w-md rounded-2xl glass-panel p-6 shadow-2xl">
+            <h3 className="font-display font-bold text-lg pb-3 border-b border-[var(--app-glass-border)]">
               Edit Customer ({editingCustomer.id})
             </h3>
             <form onSubmit={handleSaveCustomerEdit} className="mt-4 space-y-3">
@@ -3390,7 +3470,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   required
                   value={editCustName}
                   onChange={(e) => setEditCustName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                 />
               </div>
               <div>
@@ -3400,7 +3480,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   required
                   value={editCustLoc}
                   onChange={(e) => setEditCustLoc(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                 />
               </div>
               {editingCustomer.role !== 'admin' && (
@@ -3411,7 +3491,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onChange={(e) =>
                       setEditCustTier(e.target.value as 'vip_coupon' | 'standard')
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none"
+                    className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                   >
                     <option value="standard">Standard Customer</option>
                     <option value="vip_coupon">VIP Coupon Account</option>
@@ -3438,8 +3518,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Reset Customer Password Modal */}
       {passwordTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl">
-            <h3 className="font-display font-bold text-lg pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="w-full max-w-sm rounded-2xl glass-panel p-6 shadow-2xl">
+            <h3 className="font-display font-bold text-lg pb-3 border-b border-[var(--app-glass-border)]">
               Change Password ({passwordTarget.name})
             </h3>
             <form onSubmit={handleResetCustomerPassword} className="mt-4 space-y-3">
@@ -3451,7 +3531,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   minLength={6}
                   value={newCustomerPassword}
                   onChange={(e) => setNewCustomerPassword(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-3">
@@ -3474,15 +3554,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Add / Edit Dish Modal */}
       {menuModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="w-full max-w-lg rounded-2xl glass-panel p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--app-glass-border)]">
               <h3 className="font-display font-bold text-lg">
                 {editingDish ? `Edit: ${editingDish.nameEn}` : 'Add New Menu Dish'}
               </h3>
               <button
                 type="button"
                 onClick={() => setMenuModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3496,7 +3576,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     required
                     value={dishForm.nameEn}
                     onChange={(e) => setDishForm({ ...dishForm, nameEn: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none"
+                    className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                   />
                 </div>
                 <div>
@@ -3506,7 +3586,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     required
                     value={dishForm.nameMy}
                     onChange={(e) => setDishForm({ ...dishForm, nameMy: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none"
+                    className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                   />
                 </div>
               </div>
@@ -3519,7 +3599,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     onChange={(e) =>
                       setDishForm({ ...dishForm, category: e.target.value as MenuCategory })
                     }
-                    className="w-full px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none"
+                    className="w-full px-2.5 py-2 rounded-lg glass-input text-xs outline-none"
                   >
                     <option value="traditional">Traditional</option>
                     <option value="grill">Charcoal Grill</option>
@@ -3535,7 +3615,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     required
                     value={dishForm.priceMmk}
                     onChange={(e) => setDishForm({ ...dishForm, priceMmk: Number(e.target.value) })}
-                    className="w-full px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono-tabular outline-none"
+                    className="w-full px-2.5 py-2 rounded-lg glass-input text-xs font-mono-tabular outline-none"
                   />
                 </div>
                 <div>
@@ -3548,7 +3628,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         spiceLevel: e.target.value as 'mild' | 'medium' | 'fiery',
                       })
                     }
-                    className="w-full px-2.5 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none"
+                    className="w-full px-2.5 py-2 rounded-lg glass-input text-xs outline-none"
                   >
                     <option value="mild">Mild</option>
                     <option value="medium">Medium</option>
@@ -3563,7 +3643,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   rows={2}
                   value={dishForm.descriptionEn}
                   onChange={(e) => setDishForm({ ...dishForm, descriptionEn: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                 />
               </div>
 
@@ -3573,7 +3653,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   rows={2}
                   value={dishForm.descriptionMy}
                   onChange={(e) => setDishForm({ ...dishForm, descriptionMy: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none"
+                  className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                 />
               </div>
 
@@ -3587,8 +3667,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       onClick={() => setDishForm({ ...dishForm, imageUrl: p.url })}
                       className={`px-2 py-1 rounded text-[11px] border cursor-pointer ${
                         dishForm.imageUrl === p.url
-                          ? 'border-cyan-500 bg-cyan-500/15 text-cyan-500'
-                          : 'border-slate-300 dark:border-slate-700 text-slate-500'
+                          ? 'border-[var(--app-accent-border)] bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]'
+                          : 'border-[var(--app-glass-border)] text-[var(--app-text-muted)]'
                       }`}
                     >
                       {p.label}
@@ -3599,7 +3679,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   type="text"
                   value={dishForm.imageUrl}
                   onChange={(e) => setDishForm({ ...dishForm, imageUrl: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none"
+                  className="w-full px-3 py-1.5 rounded-lg glass-input text-xs outline-none"
                 />
               </div>
 
@@ -3609,11 +3689,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   checked={dishForm.isSignature}
                   onChange={(e) => setDishForm({ ...dishForm, isSignature: e.target.checked })}
                 />
-                <Flame className="w-3.5 h-3.5 text-amber-400" />
+                <Flame className="w-3.5 h-3.5 text-[var(--app-magenta-text)]" />
                 <span>Mark as Chef Signature Dish</span>
               </label>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[var(--app-glass-border)]">
                 <RippleButton
                   variant="ghost"
                   onClick={() => setMenuModalOpen(false)}
@@ -3633,10 +3713,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Add / Edit Payment Method Modal */}
       {paymentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl max-h-[92vh] overflow-y-auto text-slate-900 dark:text-slate-100">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="w-full max-w-md rounded-2xl glass-panel p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--app-glass-border)]">
               <div className="flex items-center gap-2">
-                <QrCode className="w-5 h-5 text-cyan-500" />
+                <QrCode className="w-5 h-5 text-[var(--app-accent-text)]" />
                 <h3 className="font-display font-bold text-lg">
                   {editingPaymentMethod
                     ? language === 'my'
@@ -3650,7 +3730,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setPaymentModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3665,7 +3745,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={paymentForm.bankName}
                   onChange={(e) => setPaymentForm({ ...paymentForm, bankName: e.target.value })}
                   placeholder="e.g. KBZPay"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm outline-none"
                 />
               </div>
 
@@ -3677,7 +3757,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={paymentForm.accountName}
                   onChange={(e) => setPaymentForm({ ...paymentForm, accountName: e.target.value })}
                   placeholder="Your Account Name"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm outline-none"
                 />
               </div>
 
@@ -3689,32 +3769,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   value={paymentForm.phoneNumber}
                   onChange={(e) => setPaymentForm({ ...paymentForm, phoneNumber: e.target.value })}
                   placeholder="09xxxxxxxxx"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono-tabular outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono-tabular outline-none"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold mb-1">
-                  Notes <span className="font-normal text-slate-400">(optional)</span>
+                  Notes <span className="font-normal text-[var(--app-text-muted)]">(optional)</span>
                 </label>
                 <textarea
                   rows={2}
                   value={paymentForm.notes}
                   onChange={(e) => setPaymentForm({ ...paymentForm, notes: e.target.value })}
                   placeholder="e.g. Please double check the number before transferring"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm outline-none"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold mb-1.5">QR Code</label>
                 {paymentForm.qrCodeUrl ? (
-                  <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 flex items-center justify-between gap-3">
+                  <div className="p-3 rounded-xl glass-surface-sub flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <img
                         src={paymentForm.qrCodeUrl}
                         alt="QR Code Preview"
-                        className="w-16 h-16 rounded-lg object-cover bg-white border border-slate-200"
+                        className="w-16 h-16 rounded-lg object-cover bg-white border border-[var(--app-glass-border)]"
                       />
                       <span className="text-xs font-medium text-emerald-500">QR Code Ready</span>
                     </div>
@@ -3727,12 +3807,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                     </button>
                   </div>
                 ) : (
-                  <label className="flex flex-col items-center justify-center gap-1.5 px-4 py-6 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 hover:border-cyan-400 cursor-pointer transition-colors">
-                    <ImagePlus className="w-6 h-6 text-slate-400" />
-                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  <label className="flex flex-col items-center justify-center gap-1.5 px-4 py-6 rounded-xl border-2 border-dashed border-[var(--app-glass-border)] glass-surface-sub hover:border-[var(--app-accent-border)] cursor-pointer transition-colors">
+                    <ImagePlus className="w-6 h-6 text-[var(--app-text-muted)]" />
+                    <span className="text-xs font-semibold text-[var(--app-text)]">
                       Upload QR Code
                     </span>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-[var(--app-text-muted)]">
                       Auto-compress if &gt;720px • JPEG
                     </span>
                     <input
@@ -3745,14 +3825,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 )}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="p-3.5 rounded-xl glass-surface-sub flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
                     <Check className="w-4 h-4" />
                   </div>
                   <div>
                     <div className="text-xs font-bold">Active Status</div>
-                    <div className="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                    <div className="text-[10px] font-semibold tracking-wider text-[var(--app-text-muted)] uppercase">
                       Enable Method
                     </div>
                   </div>
@@ -3763,7 +3843,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   aria-checked={paymentForm.active}
                   onClick={() => setPaymentForm({ ...paymentForm, active: !paymentForm.active })}
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                    paymentForm.active ? 'bg-cyan-500' : 'bg-slate-300 dark:bg-slate-700'
+                    paymentForm.active ? 'bg-[var(--app-accent)]' : 'bg-[var(--app-glass-border)]'
                   }`}
                 >
                   <span
@@ -3774,7 +3854,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 </button>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[var(--app-glass-border)]">
                 <RippleButton
                   variant="ghost"
                   onClick={() => setPaymentModalOpen(false)}
@@ -3804,7 +3884,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           onClick={() => setPreviewImageModal(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-4 shadow-2xl space-y-3"
+            className="w-full max-w-md rounded-2xl glass-panel p-4 shadow-2xl space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -3814,7 +3894,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => setPreviewImageModal(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3833,9 +3913,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Delete Confirmation Modal */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl glass-panel p-6 shadow-2xl">
             <h4 className="font-display font-bold text-lg">Confirm Deletion</h4>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">
+            <p className="text-sm text-[var(--app-text-muted)] mt-2">
               Are you sure you want to permanently remove <strong>{deleteConfirm.label}</strong>?
             </p>
             <div className="flex justify-end gap-2 mt-5">
@@ -3862,7 +3942,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0c1021] border border-rose-500/40 p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl glass-panel border-rose-500/40 p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -3875,7 +3955,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       ? 'နေ့စဉ်စာရင်း အစမှပြန်စမည်လား?'
                       : 'Restart Daily Ledger & Orders?'}
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--app-text-muted)]">
                     {language === 'my'
                       ? `လက်ရှိ Order ${orders.length} ခုကို ရှင်းလင်းပါမည်`
                       : `Will clear ${orders.length} current local orders`}
@@ -3887,17 +3967,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 disabled={resettingDaily}
                 onClick={() => setResetConfirmOpen(false)}
                 aria-label="Close restart modal"
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs space-y-2 leading-relaxed">
+            <div className="p-3.5 rounded-xl glass-surface-sub text-xs space-y-2 leading-relaxed">
               <div className="font-semibold text-rose-500">
                 {language === 'my' ? '0 မှ ပြန်စမည့်အရာများ:' : 'Will be reset to zero:'}
               </div>
-              <ul className="list-disc pl-4 text-slate-600 dark:text-slate-300 space-y-0.5">
+              <ul className="list-disc pl-4 text-[var(--app-text)] space-y-0.5">
                 <li>
                   {language === 'my'
                     ? 'Orders Queue နှင့် Customer မှာယူမှုစာရင်းများ'
@@ -3917,7 +3997,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <div className="font-semibold text-emerald-500 pt-1">
                 {language === 'my' ? 'မပျက်စီးဘဲ ကျန်ရှိမည့်အရာများ:' : 'Preserved safely:'}
               </div>
-              <div className="text-slate-500 dark:text-slate-400">
+              <div className="text-[var(--app-text-muted)]">
                 {language === 'my'
                   ? 'Menu ဟင်းပွဲများ၊ Customer/Admin အကောင့်များ၊ Payment QR နည်းလမ်းများနှင့် Telegram Bot ဆက်တင်များ အားလုံးမပျက်ဘဲ ကျန်ရှိပါမည်။'
                   : 'Menu dishes, Customer & Admin accounts, Payment QR methods, and Telegram Bot / Integrations remain intact.'}
@@ -3961,7 +4041,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0c1021] border border-emerald-500/40 p-6 shadow-2xl space-y-4 text-slate-900 dark:text-slate-100"
+            className="w-full max-w-lg rounded-2xl glass-panel border-emerald-500/40 p-6 shadow-2xl space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -3974,7 +4054,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       ? 'Google Sheet သို့ နေ့စဉ်စာရင်း ထုတ်မည်'
                       : 'Export Daily Ledger to Google Sheet'}
                   </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--app-text-muted)]">
                     {language === 'my'
                       ? 'တစ်ရက်တာစာရင်းချုပ်၊ ဟင်းပွဲရောင်းအား နှင့် Order Table များ အလိုအလျောက် မှတ်သားပေးပါမည်'
                       : 'Automatically builds formatted Daily Summary, Dish Breakdown & Orders tables'}
@@ -3986,22 +4066,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 disabled={sheetExporting}
                 onClick={() => setSheetExportModalOpen(false)}
                 aria-label="Close export modal"
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Scope & Date Selector */}
-            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-              <div className="flex items-center gap-1 p-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl glass-surface-sub">
+              <div className="flex items-center gap-1 p-1 rounded-lg glass-surface-sub text-xs">
                 <button
                   type="button"
                   onClick={() => setSheetExportScope('date')}
                   className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                     sheetExportScope === 'date'
-                      ? 'bg-white dark:bg-slate-950 text-emerald-600 dark:text-emerald-300 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] shadow-xs'
+                      : 'text-[var(--app-text-muted)]'
                   }`}
                 >
                   {language === 'my' ? 'နေ့စွဲအလိုက်' : 'Selected Date'}
@@ -4011,8 +4091,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   onClick={() => setSheetExportScope('all')}
                   className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
                     sheetExportScope === 'all'
-                      ? 'bg-white dark:bg-slate-950 text-emerald-600 dark:text-emerald-300 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] shadow-xs'
+                      : 'text-[var(--app-text-muted)]'
                   }`}
                 >
                   {language === 'my' ? `အားလုံး (${orders.length})` : `All Orders (${orders.length})`}
@@ -4020,8 +4100,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
 
               {sheetExportScope === 'date' && (
-                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700">
-                  <Calendar className="w-3.5 h-3.5 text-cyan-500" />
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg glass-input">
+                  <Calendar className="w-3.5 h-3.5 text-[var(--app-accent-text)]" />
                   <input
                     type="date"
                     value={sheetExportDate}
@@ -4034,35 +4114,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* Preview Summary Metrics */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <div className="text-slate-500 dark:text-slate-400">
+              <div className="p-3 rounded-xl glass-surface-sub">
+                <div className="text-[var(--app-text-muted)]">
                   {language === 'my' ? 'အော်ဒါ (အောင်မြင်)' : 'Valid Orders'}
                 </div>
                 <div className="font-mono-tabular font-bold text-base mt-0.5">
                   {dailyExportPreview.validOrdersCount}
-                  <span className="text-[11px] font-normal text-slate-400 ml-1">
+                  <span className="text-[11px] font-normal text-[var(--app-text-muted)] ml-1">
                     / {dailyExportPreview.totalOrdersCount}
                   </span>
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <div className="text-slate-500 dark:text-slate-400">
+              <div className="p-3 rounded-xl glass-surface-sub">
+                <div className="text-[var(--app-text-muted)]">
                   {language === 'my' ? 'အသားတင် ဝင်ငွေ' : 'Net Revenue'}
                 </div>
                 <div className="font-mono-tabular font-bold text-base text-emerald-500 mt-0.5">
                   {dailyExportPreview.netRevenueMmk.toLocaleString()} MMK
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 col-span-2 sm:col-span-1">
-                <div className="text-slate-500 dark:text-slate-400">
+              <div className="p-3 rounded-xl glass-surface-sub col-span-2 sm:col-span-1">
+                <div className="text-[var(--app-text-muted)]">
                   {language === 'my' ? 'ငွေရှင်းပြီး / ကျန်' : 'Paid / Unpaid'}
                 </div>
                 <div className="font-mono-tabular font-semibold text-xs mt-1">
                   <span className="text-emerald-500">
                     {dailyExportPreview.paidAmountMmk.toLocaleString()}
                   </span>
-                  <span className="text-slate-400"> / </span>
-                  <span className="text-amber-500">
+                  <span className="text-[var(--app-text-muted)]"> / </span>
+                  <span className="text-[var(--app-magenta-text)]">
                     {dailyExportPreview.unpaidAmountMmk.toLocaleString()}
                   </span>
                 </div>
@@ -4071,46 +4151,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
             {/* Structured Tables Info */}
             <div className="p-3.5 rounded-xl bg-emerald-500/8 border border-emerald-500/25 text-xs space-y-1.5">
-              <div className="font-semibold text-emerald-600 dark:text-emerald-300">
+              <div className="font-semibold text-emerald-500">
                 {language === 'my'
-                  ? 'Google Sheet ထဲတွင် မှတ်သားမည့် Table များ:'
-                  : 'Tables written to your Google Spreadsheet:'}
+                  ? 'လက်ရှိ Google Sheet ဖိုင်ထဲတွင် Date Tab အသစ်ဖြင့် မှတ်သားမည့် Table များ:'
+                  : 'Tables written to a dated sub-tab inside your connected Google Spreadsheet:'}
               </div>
-              <ul className="list-disc pl-4 text-slate-600 dark:text-slate-300 space-y-0.5">
+              <ul className="list-disc pl-4 text-[var(--app-text)] space-y-0.5">
                 <li>
-                  <span className="font-mono-tabular font-semibold">Daily Summary</span> —{' '}
-                  {language === 'my'
-                    ? `ငွေစာရင်းအချုပ် Table + ဟင်းပွဲ ${dailyExportPreview.dishBreakdown.length} မျိုး ရောင်းအား Table + ငွေပေးချေမှု/မြို့နယ် Table`
-                    : `Financial KPI Table + ${dailyExportPreview.dishBreakdown.length} Dish Sales rows + Payment & Location Breakdown`}
-                </li>
-                <li>
-                  <span className="font-mono-tabular font-semibold">
-                    {sheetNode?.config.sheetTab || 'Orders'}
+                  <span className="font-mono-tabular font-semibold text-emerald-500">
+                    {buildDateTabTitle(sheetExportDate, sheetExportScope)}
                   </span>{' '}
                   —{' '}
                   {language === 'my'
-                    ? `Order ${dailyExportPreview.totalOrdersCount} ခု အသေးစိတ် Table နှင့် စုစုပေါင်း SUM Formula`
-                    : `${dailyExportPreview.totalOrdersCount} Order detail rows with SUM totals row`}
+                    ? `Spreadsheet အသစ်မဖွင့်ဘဲ ဤနေ့စွဲ Tab ထဲတွင် ငွေစာရင်းအချုပ် + ဟင်းပွဲ ${dailyExportPreview.dishBreakdown.length} မျိုး + ငွေပေးချေမှု/မြို့နယ် + Order ${dailyExportPreview.totalOrdersCount} ခု Table များကို ရှင်းလင်းစွာ ဆွဲပေးပါမည်`
+                    : `Creates/updates this dated tab inside the same spreadsheet with KPI Summary + ${dailyExportPreview.dishBreakdown.length} Dish rows + Payment/Location + ${dailyExportPreview.totalOrdersCount} Order rows`}
                 </li>
                 <li>
                   <span className="font-mono-tabular font-semibold">Daily History</span> —{' '}
                   {language === 'my'
-                    ? `${dailyExportPreview.dateLabel} နေ့စွဲအတွက် နေ့စဉ်မှတ်တမ်း Update`
-                    : `Upserts summary row for ${dailyExportPreview.dateLabel}`}
+                    ? `${dailyExportPreview.dateLabel} နေ့စွဲအတွက် Master Index မှတ်တမ်း Update`
+                    : `Upserts master calendar log row for ${dailyExportPreview.dateLabel}`}
                 </li>
               </ul>
             </div>
 
             {lastExportedSheetUrl && (
-              <div className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                <span className="font-mono-tabular text-slate-500 truncate pr-2">
+              <div className="flex items-center justify-between text-xs px-3 py-2 rounded-lg glass-surface-sub">
+                <span className="font-mono-tabular text-[var(--app-text-muted)] truncate pr-2">
                   Sheet: {linkedSpreadsheetId}
                 </span>
                 <a
                   href={lastExportedSheetUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-cyan-500 font-semibold hover:underline shrink-0"
+                  className="inline-flex items-center gap-1 text-[var(--app-accent-text)] font-semibold hover:underline shrink-0"
                 >
                   <span>{language === 'my' ? 'Google Sheet ဖွင့်ကြည့်မည်' : 'Open Sheet'}</span>
                   <ExternalLink className="w-3.5 h-3.5" />

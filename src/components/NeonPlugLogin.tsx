@@ -35,10 +35,10 @@ function writeStoredEmail(key: string, value: string | null) {
 }
 
 const FLOATING_INPUT_CLASSES =
-  'peer w-full h-[40px] px-1 text-[15px] text-white bg-transparent border-0 outline-none [&:-webkit-autofill]:[-webkit-text-fill-color:#ffffff] [&:-webkit-autofill]:[box-shadow:0_0_0_1000px_#000000_inset]';
+  'peer w-full h-[40px] px-1 text-[15px] text-[#7CE6FC] bg-transparent border-0 outline-none [&:-webkit-autofill]:[-webkit-text-fill-color:#7CE6FC] [&:-webkit-autofill]:[box-shadow:0_0_0_1000px_#020306_inset]';
 
 const FLOATING_LABEL_CLASSES =
-  'pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-[15px] text-white/90 transition-all duration-300 peer-focus:-top-2 peer-focus:translate-y-0 peer-focus:text-[12px] peer-focus:text-[#f7b500] peer-[:not(:placeholder-shown)]:-top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[12px] peer-[:not(:placeholder-shown)]:text-[#f7b500]';
+  'pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-[15px] text-[#7CE6FC]/75 transition-all duration-300 peer-focus:-top-2 peer-focus:translate-y-0 peer-focus:text-[12px] peer-focus:text-[#FC36BE] peer-[:not(:placeholder-shown)]:-top-2 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[12px] peer-[:not(:placeholder-shown)]:text-[#7CE6FC]';
 
 export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
   language,
@@ -78,6 +78,34 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
   const [connectedPhase, setConnectedPhase] = useState<'idle' | 'loading' | 'done'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [backendOffline, setBackendOffline] = useState(false);
+
+  const formatAuthError = (err: any, fallback: string): string => {
+    const msg = String(err?.message || fallback);
+    if (msg.includes('BACKEND_404') || msg.includes('(404)') || msg.includes('(405)')) {
+      return language === 'my'
+        ? 'Backend Server (API) မရှိသော Static/Share Link မှ ဝင်နေသောကြောင့် အကောင့်ဖွင့်/ဝင်၍ မရပါ။ Live Workspace URL (ais-dev) သို့မဟုတ် Deploy လုပ်ထားသော Server URL မှ ဝင်ရောက်ပါ။'
+        : 'Backend API server is not running on this static preview URL (404). Please open the live Workspace App URL or Deploy the full-stack app.';
+    }
+    return msg;
+  };
+
+  useEffect(() => {
+    let active = true;
+    apiFetch<{ ok?: boolean }>('/api/health')
+      .then(() => {
+        if (active) setBackendOffline(false);
+      })
+      .catch((err: any) => {
+        const msg = String(err?.message || '');
+        if (active && (msg.includes('BACKEND_404') || msg.includes('(404)'))) {
+          setBackendOffline(true);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -171,7 +199,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
         }, 550);
       }, 650);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Sign in failed');
+      setErrorMsg(formatAuthError(err, 'Sign in failed'));
     } finally {
       setSubmitting(false);
     }
@@ -213,7 +241,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
         }, 550);
       }, 650);
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Registration failed');
+      setErrorMsg(formatAuthError(err, 'Registration failed'));
     } finally {
       setSubmitting(false);
     }
@@ -239,7 +267,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
           : `Verification code sent to ${targetEmail}`
       );
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to send verification code');
+      setErrorMsg(formatAuthError(err, 'Failed to send verification code'));
     } finally {
       setSubmitting(false);
     }
@@ -300,7 +328,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
           : 'Password changed successfully! You can now sign in with your new password.'
       );
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to reset password');
+      setErrorMsg(formatAuthError(err, 'Failed to reset password'));
     } finally {
       setSubmitting(false);
     }
@@ -309,7 +337,13 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
   const isAdmin = portalMode === 'admin';
 
   return (
-    <div className="min-h-screen w-full bg-black text-white flex flex-col items-center justify-center px-4 py-6 font-['Poppins',sans-serif]">
+    <div
+      className="min-h-screen w-full bg-[#020306] text-[#7CE6FC] flex flex-col items-center justify-center px-4 py-6 font-['Poppins',sans-serif]"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 18% 18%, rgba(124, 230, 252, 0.11), transparent 46%), radial-gradient(circle at 84% 82%, rgba(252, 54, 190, 0.11), transparent 48%)',
+      }}
+    >
       {/* Top Bar: Brand + Back to Website + Language Toggle */}
       <div className="w-full max-w-[420px] flex items-center justify-between gap-2 mb-5">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -317,9 +351,9 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
             src="/src/assets/images/restaurant_logo_emblem_1794755921418.jpg"
             alt="Shwe Mandalay Grill"
             referrerPolicy="no-referrer"
-            className="w-9 h-9 rounded-full object-cover border border-[#f7b500]/60 shadow-[0_0_12px_rgba(247,181,0,0.28)] shrink-0"
+            className="w-9 h-9 rounded-full object-cover border border-[#7CE6FC]/60 shadow-[0_0_14px_rgba(124,230,252,0.28)] shrink-0"
           />
-          <span className="text-sm font-semibold text-white truncate">Shwe Mandalay Grill</span>
+          <span className="text-sm font-semibold text-[#7CE6FC] truncate">Shwe Mandalay Grill</span>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -327,7 +361,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-zinc-950 border border-white/15 text-zinc-200 hover:border-[#f7b500] hover:text-[#f7b500] transition-colors cursor-pointer"
+              className="glass-btn glass-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{language === 'my' ? 'ဝဘ်ဆိုက်သို့' : 'Website'}</span>
@@ -336,26 +370,26 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
           <button
             type="button"
             onClick={onToggleLanguage}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-zinc-950 border border-white/15 text-zinc-200 hover:border-[#f7b500] hover:text-[#f7b500] transition-colors cursor-pointer"
+            className="glass-btn glass-btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
           >
-            <Globe className="w-3.5 h-3.5 text-[#f7b500]" />
+            <Globe className="w-3.5 h-3.5 text-[#FC36BE]" />
             <span>{language === 'en' ? 'မြန်မာ' : 'EN'}</span>
           </button>
         </div>
       </div>
 
-      {/* Animated Gold-Glow Wrapper Card */}
-      <div className="relative w-full max-w-[400px] h-[590px] bg-black rounded-[20px] border border-white/15 overflow-hidden transition-shadow duration-500 hover:shadow-[0_0_50px_#f7b500] focus-within:shadow-[0_0_45px_rgba(247,181,0,0.7)]">
+      {/* Animated Cyan & Magenta Glass Wrapper Card */}
+      <div className="relative w-full max-w-[400px] h-[590px] bg-[#04070E]/90 backdrop-blur-xl rounded-[20px] border border-[#7CE6FC]/30 overflow-hidden transition-shadow duration-500 shadow-[0_0_32px_rgba(124,230,252,0.12)] hover:shadow-[0_0_46px_rgba(124,230,252,0.34)] focus-within:shadow-[0_0_46px_rgba(252,54,190,0.38)]">
         {connectedPhase !== 'idle' ? (
           <div className="w-full h-full flex flex-col items-center justify-center gap-4 px-8 text-center">
             {connectedPhase === 'loading' ? (
-              <div className="w-12 h-12 rounded-full border-[3px] border-[#f7b500]/20 border-t-[#f7b500] animate-spin shadow-[0_0_20px_rgba(247,181,0,0.45)]" />
+              <div className="w-12 h-12 rounded-full border-[3px] border-[#7CE6FC]/20 border-t-[#FC36BE] animate-spin shadow-[0_0_22px_rgba(252,54,190,0.45)]" />
             ) : (
-              <div className="w-12 h-12 rounded-full border-2 border-[#f7b500] bg-[#f7b500]/15 text-[#f7b500] flex items-center justify-center shadow-[0_0_22px_rgba(247,181,0,0.6)]">
+              <div className="w-12 h-12 rounded-full border-2 border-[#7CE6FC] bg-[#7CE6FC]/15 text-[#7CE6FC] flex items-center justify-center shadow-[0_0_22px_rgba(124,230,252,0.55)]">
                 <Check className="w-6 h-6" />
               </div>
             )}
-            <h2 className="text-2xl font-bold text-white tracking-wide">
+            <h2 className="text-2xl font-bold text-[#7CE6FC] tracking-wide">
               {connectedPhase === 'loading'
                 ? language === 'my'
                   ? 'စစ်ဆေးနေပါသည်...'
@@ -364,7 +398,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                   ? 'အောင်မြင်စွာ ဝင်ရောက်ပြီးပါပြီ'
                   : 'Welcome Back!'}
             </h2>
-            <p className="text-xs text-[#f7b500]">
+            <p className="text-xs text-[#FC36BE]">
               {isAdmin
                 ? language === 'my'
                   ? 'Admin Panel သို့ ဝင်ရောက်နေပါသည်'
@@ -385,7 +419,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
               }`}
             >
               <form onSubmit={handleSignInSubmit} className="w-full">
-                <h2 className="text-[28px] font-bold text-white text-center leading-tight">
+                <h2 className="text-[28px] font-bold text-[#7CE6FC] text-center leading-tight">
                   {isAdmin
                     ? language === 'my'
                       ? 'Admin Panel'
@@ -396,14 +430,14 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                 </h2>
 
                 {/* User / Admin Panel Role Toggle */}
-                <div className="mt-4 mb-5 grid grid-cols-2 gap-1.5 p-1 rounded-full bg-zinc-950 border border-white/15">
+                <div className="mt-4 mb-5 grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[#020306] border border-[#7CE6FC]/25">
                   <button
                     type="button"
                     onClick={() => switchPortal('customer')}
                     className={`flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                       !isAdmin
-                        ? 'bg-[#f7b500] text-black shadow-[0_0_12px_rgba(247,181,0,0.55)]'
-                        : 'text-zinc-300 hover:text-white'
+                        ? 'glass-btn glass-btn-primary'
+                        : 'text-[#7CE6FC]/70 hover:text-[#7CE6FC]'
                     }`}
                   >
                     <User className="w-3.5 h-3.5" />
@@ -414,8 +448,8 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                     onClick={() => switchPortal('admin')}
                     className={`flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                       isAdmin
-                        ? 'bg-[#f7b500] text-black shadow-[0_0_12px_rgba(247,181,0,0.55)]'
-                        : 'text-zinc-300 hover:text-white'
+                        ? 'glass-btn glass-btn-primary'
+                        : 'text-[#7CE6FC]/70 hover:text-[#7CE6FC]'
                     }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
@@ -423,20 +457,28 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                   </button>
                 </div>
 
+                {backendOffline && !errorMsg && (
+                  <div className="mb-4 px-3 py-2 rounded-xl bg-[#FC36BE]/15 border border-[#FC36BE]/55 text-[#FFD4F1] text-xs leading-relaxed">
+                    {language === 'my'
+                      ? 'Backend Server မရှိသော Static/Share Link ဖြစ်နေသဖြင့် အကောင့်ဖွင့်/ဝင်မရနိုင်ပါ။ Live Workspace URL (ais-dev) သို့မဟုတ် Deploy URL ကို ဖွင့်ပါ။'
+                      : 'Static preview URL detected without Backend API. Open the live Workspace URL or Deploy the full-stack server to sign in/up.'}
+                  </div>
+                )}
+
                 {errorMsg && !isSignUp && !isForgotPassword && (
-                  <div className="mb-4 px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs leading-relaxed">
+                  <div className="mb-4 px-3 py-2 rounded-xl bg-rose-950/80 border border-[#FC36BE]/70 text-rose-200 text-xs leading-relaxed">
                     {errorMsg}
                   </div>
                 )}
 
                 {successMsg && !isSignUp && !isForgotPassword && (
-                  <div className="mb-4 px-3 py-2 rounded-xl bg-emerald-950/80 border border-emerald-500/60 text-emerald-200 text-xs leading-relaxed">
+                  <div className="mb-4 px-3 py-2 rounded-xl bg-[#7CE6FC]/12 border border-[#7CE6FC]/60 text-[#7CE6FC] text-xs leading-relaxed">
                     {successMsg}
                   </div>
                 )}
 
                 {/* Email Input */}
-                <div className="relative my-6 border-b-2 border-white focus-within:border-[#f7b500] transition-colors">
+                <div className="relative my-6 border-b-2 border-[#7CE6FC]/45 focus-within:border-[#FC36BE] transition-colors">
                   <input
                     id="login-email"
                     type="email"
@@ -458,7 +500,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                 </div>
 
                 {/* Password Input */}
-                <div className="relative my-6 border-b-2 border-white focus-within:border-[#f7b500] transition-colors">
+                <div className="relative my-6 border-b-2 border-[#7CE6FC]/45 focus-within:border-[#FC36BE] transition-colors">
                   <input
                     id="login-password"
                     type={showLoginPassword ? 'text' : 'password'}
@@ -476,7 +518,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                     type="button"
                     onClick={() => setShowLoginPassword((prev) => !prev)}
                     aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#f7b500] transition-colors cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-[#7CE6FC]/70 hover:text-[#FC36BE] transition-colors cursor-pointer"
                   >
                     {showLoginPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -488,19 +530,19 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
 
                 {/* Remember me & Forgot password */}
                 <div className="-mt-1 mb-5 pl-1 flex items-center justify-between gap-2">
-                  <label className="text-white text-[13px] flex items-center gap-2 cursor-pointer select-none">
+                  <label className="text-[#7CE6FC] text-[13px] flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
-                      className="accent-[#f7b500] w-3.5 h-3.5 cursor-pointer"
+                      className="accent-[#FC36BE] w-3.5 h-3.5 cursor-pointer"
                     />
                     <span>{language === 'my' ? 'မှတ်ထားမည်' : 'Remember me'}</span>
                   </label>
                   <button
                     type="button"
                     onClick={openForgotPassword}
-                    className="text-[12px] text-[#f7b500] hover:underline font-medium cursor-pointer"
+                    className="text-[12px] text-[#FC36BE] hover:underline font-medium cursor-pointer"
                   >
                     {language === 'my' ? 'Password မေ့နေပါသလား?' : 'Forgot password?'}
                   </button>
@@ -510,7 +552,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-[45px] bg-[#f7b500] shadow-[0_0_10px_#f7b500] hover:shadow-[0_0_25px_#f7b500] disabled:opacity-60 text-[15px] text-black font-semibold rounded-[30px] cursor-pointer transition-all duration-300"
+                  className="glass-btn glass-btn-primary w-full h-[45px] disabled:opacity-60 text-[15px] font-semibold rounded-[30px] cursor-pointer transition-all duration-300 shadow-[0_0_18px_rgba(252,54,190,0.45)] hover:shadow-[0_0_28px_rgba(252,54,190,0.75)]"
                 >
                   {submitting
                     ? '...'
@@ -526,7 +568,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                 {/* Bottom Switch Link */}
                 <div className="text-[13px] text-center mt-5">
                   {isAdmin ? (
-                    <p className="text-white/90">
+                    <p className="text-[#7CE6FC]/85">
                       {language === 'my' ? 'Customer အကောင့်သုံးမလား? ' : 'Customer account? '}
                       <a
                         href="#customer-login"
@@ -534,18 +576,18 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                           e.preventDefault();
                           switchPortal('customer');
                         }}
-                        className="text-[#f7b500] font-medium hover:underline cursor-pointer"
+                        className="text-[#FC36BE] font-medium hover:underline cursor-pointer"
                       >
                         {language === 'my' ? 'Customer Login' : 'Switch to Customer'}
                       </a>
                     </p>
                   ) : (
-                    <p className="text-white/90">
+                    <p className="text-[#7CE6FC]/85">
                       {language === 'my' ? 'အကောင့်မရှိသေးဘူးလား? ' : "Don't have an account? "}
                       <a
                         href="#sign-up"
                         onClick={openSignUp}
-                        className="text-[#f7b500] font-medium hover:underline cursor-pointer"
+                        className="text-[#FC36BE] font-medium hover:underline cursor-pointer"
                       >
                         {language === 'my' ? 'Sign Up' : 'Sign Up'}
                       </a>
@@ -562,18 +604,26 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
               }`}
             >
               <form onSubmit={handleSignUpSubmit} className="w-full">
-                <h2 className="text-[28px] font-bold text-white text-center leading-tight mb-4">
+                <h2 className="text-[28px] font-bold text-[#7CE6FC] text-center leading-tight mb-4">
                   {language === 'my' ? 'Sign Up' : 'Sign Up'}
                 </h2>
 
+                {backendOffline && !errorMsg && (
+                  <div className="mb-3 px-3 py-2 rounded-xl bg-[#FC36BE]/15 border border-[#FC36BE]/55 text-[#FFD4F1] text-xs leading-relaxed">
+                    {language === 'my'
+                      ? 'Backend Server မရှိသော Static/Share Link ဖြစ်နေသဖြင့် အကောင့်ဖွင့်မရနိုင်ပါ။ Live Workspace URL (ais-dev) သို့မဟုတ် Deploy URL ကို ဖွင့်ပါ။'
+                      : 'Static preview URL detected without Backend API. Open the live Workspace URL or Deploy the full-stack server to sign up.'}
+                  </div>
+                )}
+
                 {errorMsg && isSignUp && (
-                  <div className="mb-3 px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs leading-relaxed">
+                  <div className="mb-3 px-3 py-2 rounded-xl bg-rose-950/80 border border-[#FC36BE]/70 text-rose-200 text-xs leading-relaxed">
                     {errorMsg}
                   </div>
                 )}
 
                 {/* Username / Full Name */}
-                <div className="relative my-5 border-b-2 border-white focus-within:border-[#f7b500] transition-colors">
+                <div className="relative my-5 border-b-2 border-[#7CE6FC]/45 focus-within:border-[#FC36BE] transition-colors">
                   <input
                     id="signup-name"
                     type="text"
@@ -589,7 +639,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                 </div>
 
                 {/* Delivery Location */}
-                <div className="relative my-5 border-b-2 border-white focus-within:border-[#f7b500] transition-colors">
+                <div className="relative my-5 border-b-2 border-[#7CE6FC]/45 focus-within:border-[#FC36BE] transition-colors">
                   <input
                     id="signup-location"
                     type="text"
@@ -605,7 +655,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                 </div>
 
                 {/* Email */}
-                <div className="relative my-5 border-b-2 border-white focus-within:border-[#f7b500] transition-colors">
+                <div className="relative my-5 border-b-2 border-[#7CE6FC]/45 focus-within:border-[#FC36BE] transition-colors">
                   <input
                     id="signup-email"
                     type="email"
@@ -621,7 +671,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                 </div>
 
                 {/* Password */}
-                <div className="relative my-5 border-b-2 border-white focus-within:border-[#f7b500] transition-colors">
+                <div className="relative my-5 border-b-2 border-[#7CE6FC]/45 focus-within:border-[#FC36BE] transition-colors">
                   <input
                     id="signup-password"
                     type={showSignUpPassword ? 'text' : 'password'}
@@ -639,7 +689,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                     type="button"
                     onClick={() => setShowSignUpPassword((prev) => !prev)}
                     aria-label={showSignUpPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-1 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#f7b500] transition-colors cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-[#7CE6FC]/70 hover:text-[#FC36BE] transition-colors cursor-pointer"
                   >
                     {showSignUpPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -651,12 +701,12 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
 
                 {/* Agree Terms */}
                 <div className="-mt-1 mb-5 pl-1">
-                  <label className="text-white text-[13px] flex items-center gap-2 cursor-pointer select-none">
+                  <label className="text-[#7CE6FC] text-[13px] flex items-center gap-2 cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={agreedTerms}
                       onChange={(e) => setAgreedTerms(e.target.checked)}
-                      className="accent-[#f7b500] w-3.5 h-3.5 cursor-pointer"
+                      className="accent-[#FC36BE] w-3.5 h-3.5 cursor-pointer"
                     />
                     <span>
                       {language === 'my'
@@ -670,19 +720,19 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full h-[45px] bg-[#f7b500] shadow-[0_0_10px_#f7b500] hover:shadow-[0_0_25px_#f7b500] disabled:opacity-60 text-[15px] text-black font-semibold rounded-[30px] cursor-pointer transition-all duration-300"
+                  className="glass-btn glass-btn-primary w-full h-[45px] disabled:opacity-60 text-[15px] font-semibold rounded-[30px] cursor-pointer transition-all duration-300 shadow-[0_0_18px_rgba(252,54,190,0.45)] hover:shadow-[0_0_28px_rgba(252,54,190,0.75)]"
                 >
                   {submitting ? '...' : language === 'my' ? 'အကောင့်ဖွင့်မည်' : 'Sign Up'}
                 </button>
 
                 {/* Switch Back to Sign In */}
                 <div className="text-[13px] text-center mt-4">
-                  <p className="text-white/90">
+                  <p className="text-[#7CE6FC]/85">
                     {language === 'my' ? 'အကောင့်ရှိပြီးသားလား? ' : 'Already have an account? '}
                     <a
                       href="#sign-in"
                       onClick={openSignIn}
-                      className="text-[#f7b500] font-medium hover:underline cursor-pointer"
+                      className="text-[#FC36BE] font-medium hover:underline cursor-pointer"
                     >
                       {language === 'my' ? 'Sign In' : 'Sign In'}
                     </a>
@@ -700,13 +750,13 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
               {resetStep === 'request' ? (
                 <form onSubmit={handleSendResetCode} className="w-full">
                   <div className="flex flex-col items-center text-center mb-5">
-                    <div className="w-11 h-11 rounded-full bg-[#f7b500]/15 border border-[#f7b500]/50 text-[#f7b500] flex items-center justify-center mb-3 shadow-[0_0_16px_rgba(247,181,0,0.25)]">
+                    <div className="w-11 h-11 rounded-full bg-[#FC36BE]/15 border border-[#FC36BE]/55 text-[#FC36BE] flex items-center justify-center mb-3 shadow-[0_0_16px_rgba(252,54,190,0.28)]">
                       <Mail className="w-5 h-5" />
                     </div>
-                    <h2 className="text-[24px] font-bold text-white leading-tight">
+                    <h2 className="text-[24px] font-bold text-[#7CE6FC] leading-tight">
                       {language === 'my' ? 'Password ပြန်ယူမည်' : 'Reset Password'}
                     </h2>
-                    <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                    <p className="text-xs text-[#7CE6FC]/70 mt-1.5 leading-relaxed">
                       {language === 'my'
                         ? 'သင့် Gmail သို့ ဂဏန်း ၆ လုံး အတည်ပြုကုဒ် ပို့ပေးပါမည်။'
                         : 'Enter your registered Gmail to receive a 6-digit verification code.'}
@@ -714,12 +764,12 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                   </div>
 
                   {errorMsg && isForgotPassword && (
-                    <div className="mb-4 px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs leading-relaxed">
+                    <div className="mb-4 px-3 py-2 rounded-xl bg-rose-950/80 border border-[#FC36BE]/70 text-rose-200 text-xs leading-relaxed">
                       {errorMsg}
                     </div>
                   )}
 
-                  <div className="relative my-6 border-b-2 border-white focus-within:border-[#f7b500] transition-colors">
+                  <div className="relative my-6 border-b-2 border-[#7CE6FC]/45 focus-within:border-[#FC36BE] transition-colors">
                     <input
                       id="reset-email"
                       type="email"
@@ -737,7 +787,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full h-[45px] bg-[#f7b500] shadow-[0_0_10px_#f7b500] hover:shadow-[0_0_25px_#f7b500] disabled:opacity-60 text-[15px] text-black font-semibold rounded-[30px] cursor-pointer transition-all duration-300"
+                    className="glass-btn glass-btn-primary w-full h-[45px] disabled:opacity-60 text-[15px] font-semibold rounded-[30px] cursor-pointer transition-all duration-300 shadow-[0_0_18px_rgba(252,54,190,0.45)] hover:shadow-[0_0_28px_rgba(252,54,190,0.75)]"
                   >
                     {submitting
                       ? '...'
@@ -750,7 +800,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                     <a
                       href="#sign-in"
                       onClick={openSignIn}
-                      className="text-[#f7b500] font-medium hover:underline cursor-pointer inline-flex items-center gap-1"
+                      className="text-[#FC36BE] font-medium hover:underline cursor-pointer inline-flex items-center gap-1"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>{language === 'my' ? 'Sign In သို့ ပြန်သွားမည်' : 'Back to Sign In'}</span>
@@ -760,19 +810,19 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
               ) : (
                 <form onSubmit={handleConfirmResetPassword} className="w-full">
                   <div className="flex items-center justify-center gap-2 mb-2">
-                    <KeyRound className="w-5 h-5 text-[#f7b500]" />
-                    <h2 className="text-[22px] font-bold text-white leading-tight">
+                    <KeyRound className="w-5 h-5 text-[#FC36BE]" />
+                    <h2 className="text-[22px] font-bold text-[#7CE6FC] leading-tight">
                       {language === 'my' ? 'Password အသစ်ထည့်မည်' : 'Set New Password'}
                     </h2>
                   </div>
 
-                  <div className="mb-3 px-3 py-2 rounded-xl bg-zinc-900/90 border border-[#f7b500]/35 flex items-center justify-between gap-2 text-[11px]">
-                    <span className="text-zinc-300 truncate">{resetEmail}</span>
+                  <div className="mb-3 px-3 py-2 rounded-xl bg-[#020306] border border-[#7CE6FC]/35 flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-[#7CE6FC]/80 truncate">{resetEmail}</span>
                     <button
                       type="button"
                       disabled={resendCooldown > 0 || submitting}
                       onClick={() => void handleSendResetCode()}
-                      className="text-[#f7b500] font-semibold hover:underline disabled:opacity-50 shrink-0 cursor-pointer"
+                      className="text-[#FC36BE] font-semibold hover:underline disabled:opacity-50 shrink-0 cursor-pointer"
                     >
                       {resendCooldown > 0
                         ? `${resendCooldown}s`
@@ -783,18 +833,18 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                   </div>
 
                   {errorMsg && isForgotPassword && (
-                    <div className="mb-3 px-3 py-2 rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-200 text-xs leading-relaxed">
+                    <div className="mb-3 px-3 py-2 rounded-xl bg-rose-950/80 border border-[#FC36BE]/70 text-rose-200 text-xs leading-relaxed">
                       {errorMsg}
                     </div>
                   )}
                   {successMsg && isForgotPassword && (
-                    <div className="mb-3 px-3 py-2 rounded-xl bg-emerald-950/80 border border-emerald-500/60 text-emerald-200 text-xs leading-relaxed">
+                    <div className="mb-3 px-3 py-2 rounded-xl bg-[#7CE6FC]/12 border border-[#7CE6FC]/60 text-[#7CE6FC] text-xs leading-relaxed">
                       {successMsg}
                     </div>
                   )}
 
                   {/* 6-digit Code */}
-                  <div className="relative my-4 border-b-2 border-white focus-within:border-[#f7b500] transition-colors">
+                  <div className="relative my-4 border-b-2 border-[#7CE6FC]/45 focus-within:border-[#FC36BE] transition-colors">
                     <input
                       id="reset-code"
                       type="text"
@@ -812,7 +862,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                   </div>
 
                   {/* New Password */}
-                  <div className="relative my-4 border-b-2 border-white focus-within:border-[#f7b500] transition-colors">
+                  <div className="relative my-4 border-b-2 border-[#7CE6FC]/45 focus-within:border-[#FC36BE] transition-colors">
                     <input
                       id="reset-new-password"
                       type={showResetNewPassword ? 'text' : 'password'}
@@ -830,7 +880,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                       type="button"
                       onClick={() => setShowResetNewPassword((p) => !p)}
                       aria-label={showResetNewPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#f7b500] cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 text-[#7CE6FC]/70 hover:text-[#FC36BE] cursor-pointer"
                     >
                       {showResetNewPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -841,7 +891,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                   </div>
 
                   {/* Confirm New Password */}
-                  <div className="relative my-4 border-b-2 border-white focus-within:border-[#f7b500] transition-colors">
+                  <div className="relative my-4 border-b-2 border-[#7CE6FC]/45 focus-within:border-[#FC36BE] transition-colors">
                     <input
                       id="reset-confirm-password"
                       type={showResetConfirmPassword ? 'text' : 'password'}
@@ -859,7 +909,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                       type="button"
                       onClick={() => setShowResetConfirmPassword((p) => !p)}
                       aria-label={showResetConfirmPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#f7b500] cursor-pointer"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 text-[#7CE6FC]/70 hover:text-[#FC36BE] cursor-pointer"
                     >
                       {showResetConfirmPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -872,7 +922,7 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full h-[44px] mt-2 bg-[#f7b500] shadow-[0_0_10px_#f7b500] hover:shadow-[0_0_25px_#f7b500] disabled:opacity-60 text-[15px] text-black font-semibold rounded-[30px] cursor-pointer transition-all duration-300"
+                    className="glass-btn glass-btn-primary w-full h-[44px] mt-2 disabled:opacity-60 text-[15px] font-semibold rounded-[30px] cursor-pointer transition-all duration-300 shadow-[0_0_18px_rgba(252,54,190,0.45)] hover:shadow-[0_0_28px_rgba(252,54,190,0.75)]"
                   >
                     {submitting
                       ? '...'
@@ -889,14 +939,14 @@ export const NeonPlugLogin: React.FC<NeonPlugLoginProps> = ({
                         setSuccessMsg(null);
                         setResetStep('request');
                       }}
-                      className="text-zinc-400 hover:text-white cursor-pointer"
+                      className="text-[#7CE6FC]/70 hover:text-[#7CE6FC] cursor-pointer"
                     >
                       {language === 'my' ? 'Email ပြန်ပြင်မည်' : 'Change Email'}
                     </button>
                     <a
                       href="#sign-in"
                       onClick={openSignIn}
-                      className="text-[#f7b500] font-medium hover:underline cursor-pointer"
+                      className="text-[#FC36BE] font-medium hover:underline cursor-pointer"
                     >
                       {language === 'my' ? 'Back to Sign In' : 'Back to Sign In'}
                     </a>

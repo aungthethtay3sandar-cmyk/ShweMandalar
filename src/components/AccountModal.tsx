@@ -53,21 +53,21 @@ export const AccountModal: React.FC<AccountModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl text-slate-900 dark:text-slate-100">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+      <div className="w-full max-w-md rounded-2xl glass-panel p-6 shadow-2xl">
+        <div className="flex items-center justify-between pb-4 border-b border-[var(--app-glass-border)]">
           <div className="flex items-center gap-2.5">
             {user.role === 'admin' ? (
-              <Shield className="w-5 h-5 text-cyan-400" />
+              <Shield className="w-5 h-5 text-[var(--app-accent)]" />
             ) : user.accountTier === 'vip_coupon' ? (
-              <Crown className="w-5 h-5 text-amber-400" />
+              <Crown className="w-5 h-5 text-[var(--app-magenta)]" />
             ) : (
-              <UserIcon className="w-5 h-5 text-slate-400" />
+              <UserIcon className="w-5 h-5 text-[var(--app-text-muted)]" />
             )}
             <div>
               <h3 className="font-display font-bold text-lg">
                 {language === 'my' ? 'အကောင့်အချက်အလက်' : 'Account Profile'}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono-tabular">
+              <p className="text-xs text-[var(--app-text-muted)] font-mono-tabular">
                 {user.id} · {user.email}
               </p>
             </div>
@@ -75,7 +75,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="glass-btn glass-btn-ghost p-1.5 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -91,14 +91,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+              className="glass-input w-full px-3 py-2 rounded-lg text-sm outline-none"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold mb-1">
               <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-cyan-500" />
+                <MapPin className="w-3.5 h-3.5 text-[var(--app-accent)]" />
                 {language === 'my' ? 'ပို့ဆောင်ရမည့် နေရာ' : 'Location'}
               </span>
             </label>
@@ -107,14 +107,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               required
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+              className="glass-input w-full px-3 py-2 rounded-lg text-sm outline-none"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold mb-1">
               <span className="inline-flex items-center gap-1">
-                <KeyRound className="w-3.5 h-3.5 text-cyan-500" />
+                <KeyRound className="w-3.5 h-3.5 text-[var(--app-accent)]" />
                 {language === 'my'
                   ? 'စကားဝှက်အသစ် (ပြောင်းလိုမှသာ ထည့်ပါ)'
                   : 'New Password (Optional)'}
@@ -128,11 +128,11 @@ export const AccountModal: React.FC<AccountModalProps> = ({
               placeholder={
                 language === 'my' ? 'အနည်းဆုံး ၆ လုံး' : 'Leave blank to keep current password'
               }
-              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+              className="glass-input w-full px-3 py-2 rounded-lg text-sm outline-none"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--app-glass-border)]">
             <RippleButton variant="ghost" onClick={onClose} className="px-4 py-2 text-xs">
               {language === 'my' ? 'မလုပ်တော့ပါ' : 'Cancel'}
             </RippleButton>

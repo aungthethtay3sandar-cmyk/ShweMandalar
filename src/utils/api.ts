@@ -38,9 +38,24 @@ export async function apiFetch<T = any>(
     headers,
   });
 
-  const data = await res.json().catch(() => ({}));
+  const contentType = res.headers.get('content-type') || '';
+  const data = contentType.includes('application/json')
+    ? await res.json().catch(() => ({}))
+    : await res.json().catch(() => null);
+
+  if (url.startsWith('/api/') && data === null) {
+    throw new Error(
+      `BACKEND_404: Backend API server is not reachable at this URL (${res.status}).`
+    );
+  }
+
   if (!res.ok) {
+    if ((res.status === 404 || res.status === 405) && url.startsWith('/api/') && !data?.error) {
+      throw new Error(
+        `BACKEND_404: Backend API server is not reachable at this URL (${res.status}).`
+      );
+    }
     throw new Error(data?.error || `Request failed (${res.status})`);
   }
-  return data as T;
+  return (data ?? {}) as T;
 }

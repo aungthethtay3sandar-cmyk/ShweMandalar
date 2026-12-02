@@ -6,6 +6,7 @@ import express from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import {
+  checkSupabaseHealth,
   createSupabaseAuthUser,
   deleteSupabaseAuthUser,
   fetchUserFromSupabaseByEmail,
@@ -56,7 +57,7 @@ import type {
 
 dotenv.config();
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const app = express();
 app.use(express.json({ limit: '5mb' }));
 
@@ -583,39 +584,54 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     });
   }
 
-  // 2. If user exists in Supabase Auth (auth.users), reject invalid password strictly
-  if (authCheck.status === 'invalid_credentials') {
-    const sbAuthExisting = await findSupabaseAuthUserByEmail(email);
-    if (sbAuthExisting) {
-      return res.status(401).json({
-        error: 'Incorrect password for this account. Access denied.',
-      });
-    }
-  }
-
-  // 3. Fallback for accounts created strictly in SQL tables (admin_accounts / app_users)
+  // 2. Fallback & cross-check against SQL tables (admin_accounts / app_users) and local store
   const supabaseUser = await fetchUserFromSupabaseByEmail(email);
-  const user = supabaseUser || db.users.find((u) => u.email.toLowerCase() === email);
+  const localUser = db.users.find((u) => u.email.toLowerCase() === email);
+  const user = supabaseUser || localUser;
 
   if (!user) {
+    if (authCheck.status === 'invalid_credentials') {
+      const sbAuthExisting = await findSupabaseAuthUserByEmail(email);
+      if (sbAuthExisting) {
+        return res.status(401).json({
+          error: 'Incorrect password for this account. Access denied.',
+        });
+      }
+    }
     return res.status(401).json({
       error: 'Account not found for this email. Please check your email or create a customer account.',
     });
   }
 
-  if (!verifyPassword(password, user.passwordHash)) {
+  const matchedStored =
+    verifyPassword(password, user.passwordHash) ||
+    (localUser && localUser !== user && verifyPassword(password, localUser.passwordHash));
+
+  if (!matchedStored) {
     return res.status(401).json({
       error: 'Incorrect password for this account. Access denied.',
     });
   }
 
-  if (needsPasswordRehash(user.passwordHash)) {
+  const rehashed = needsPasswordRehash(user.passwordHash);
+  if (rehashed || (localUser && localUser !== user && !verifyPassword(password, user.passwordHash))) {
     user.passwordHash = hashPassword(password);
-    saveDb(db);
-    await syncStateToSupabase({ user });
   }
 
   user.role = resolveRole(user.email);
+
+  // Self-heal Supabase Auth password if auth.users was out of sync with verified SQL/local credentials
+  if (authCheck.status === 'invalid_credentials') {
+    const sbAuthExisting = await findSupabaseAuthUserByEmail(email);
+    if (sbAuthExisting) {
+      user.uid = sbAuthExisting.id;
+      await updateSupabaseAuthPassword(sbAuthExisting.id, password);
+    }
+  }
+
+  saveDb(db);
+  await syncStateToSupabase({ user });
+
   const token = createSessionToken(user.id);
   return res.json({
     token,
@@ -632,6 +648,16 @@ app.get('/api/auth/me', (req: AuthedRequest, res: Response) => {
     return res.status(401).json({ error: 'Not signed in' });
   }
   return res.json({ user: toPublicUser(req.currentUser) });
+});
+
+app.get('/api/health', async (_req: Request, res: Response) => {
+  const sb = await checkSupabaseHealth();
+  return res.json({
+    ok: true,
+    backend: true,
+    supabaseConfigured: sb.configured,
+    supabaseConnected: sb.connected,
+  });
 });
 
 // --- FORGOT PASSWORD / GMAIL OTP RESET ---
@@ -2192,6 +2218,10 @@ ${JSON.stringify(dbSnapshot, null, 2)}`,
 
 // --- VITE DEV / PROD STATIC SERVING ---
 async function startServer() {
+  app.all('/api/*', (_req: Request, res: Response) => {
+    return res.status(404).json({ error: 'API route not found' });
+  });
+
   setTelegramOrderHook((order) => dispatchSheetWebhooks(order));
   await hydrateFromSupabaseOnce();
   syncTelegramBotPollers();

@@ -2,15 +2,27 @@
   "users": [
     {
       "id": "USR-ADMIN-01",
-      "uid": "USR-ADMIN-01",
+      "uid": "4b48876a-45fd-46e4-9dc3-c6cb3d87b57a",
       "email": "aungthethtay3sandar@gmail.com",
-      "passwordHash": "bb4528485fd2a592054099bf84c948f3933f2e7d74051e4505c39109f6f0aa10",
+      "passwordHash": "4400b4b328eee1c5ca76dccaabdc3ba2:f7f4e0a5b41df2948ffc67e70d83b6b79220c9d1e19a8aaac9d4e6280cdcf703539ab18d0d015ca56a94cfda694490ac98d4331aa71d2a32e032f3c670aacd83",
       "name": "Aung Thet Htay (Owner)",
       "location": "Mandalay Flagship Branch",
       "role": "admin",
       "accountTier": "vip_coupon",
       "verified": true,
       "createdAt": "2026-11-19T15:21:58.89577+00:00"
+    },
+    {
+      "id": "USR-1457",
+      "uid": "13b5189b-19b5-4d61-ae90-a2757cf28e9d",
+      "email": "jenixkiser036336@gmail.com",
+      "passwordHash": "c906207d8a10abfd36a742890ac842e5:615ec8ef7a39d6b0d4a185fff9a544591690e1eb04f7c74f6a53a48b60122b73f7fddcea56113af3e26b94de5ea9fb16d5ccf5aa7f97cb89a00cd980687e8920",
+      "name": "KyawKyi",
+      "location": "Tarlay",
+      "role": "customer",
+      "accountTier": "standard",
+      "verified": true,
+      "createdAt": "2026-11-19T17:25:24.892226+00:00"
     }
   ],
   "menu": [
@@ -495,5 +507,57 @@
         "phoneNumber": "09692765645"
       }
     ]
+  },
+  "userGuide": {
+    "enabled": true,
+    "botNameEn": "Shwe Mandalay Guide Bot",
+    "botNameMy": "ရွှေမန္တလေး အသုံးပြုနည်း Bot",
+    "welcomeMessageEn": "Mingalaba! 👋 Welcome to Shwe Mandalay Grill.\nTap any question button below to get an instant step-by-step reply.",
+    "welcomeMessageMy": "မင်္ဂလာပါခင်ဗျာ 👋 ရွှေမန္တလေး စားသောက်ဆိုင်မှ ကြိုဆိုပါတယ်။\nသိလိုသည့်အကြောင်းအရာကို အောက်ပါခလုတ်များမှ နှိပ်၍ ချက်ချင်းမေးမြန်းနိုင်ပါတယ်။",
+    "fallbackMessageEn": "Please tap one of the quick-question buttons below for an instant guide, or sign in to place an order.",
+    "fallbackMessageMy": "အောက်ပါ မေးခွန်းခလုတ်များထဲမှ တစ်ခုခုကို နှိပ်၍ လမ်းညွှန်ချက်များကို အမြန်ကြည့်ရှုနိုင်ပါတယ်ခင်ဗျာ။",
+    "buttons": [
+      {
+        "id": "UGB-01",
+        "active": true,
+        "labelEn": "How to Place an Order?",
+        "labelMy": "🍽️ ဘယ်လို မှာယူရမလဲ?",
+        "answerEn": "1. Browse dishes in Bistro Menu and tap \"Add to Cart\".\n2. Tap \"Checkout\" at the top right, enter your delivery address & optional coupon.\n3. Tap \"Place Order\" — Admin will approve shortly!",
+        "answerMy": "၁။ Bistro Menu ထဲမှ စားသောက်ဖွယ်ရာများကို ရွေးချယ်ပြီး \"ခြင်းထဲထည့်မည်\" ကို နှိပ်ပါ။\n၂။ ညာဘက်အပေါ်ရှိ \"အော်ဒါတင်မည်\" ကိုနှိပ်ပြီး ပို့ဆောင်မည့်လိပ်စာနှင့် ကူပွန် (ရှိပါက) ထည့်ပါ။\n၃။ \"အော်ဒါ အတည်ပြုမည်\" ကိုနှိပ်ပြီး ဆိုင်ရှင်လက်ခံမှုကို စောင့်ဆိုင်းနိုင်ပါသည်။"
+      },
+      {
+        "id": "UGB-02",
+        "active": true,
+        "labelEn": "Payment & Deposit Rules",
+        "labelMy": "💳 ငွေပေးချေမှု နည်းလမ်းများ",
+        "answerEn": "Once your order is approved by the shop, go to \"My Orders\" to pay via KBZPay, WavePay, Bank QR, or Cash on Delivery (if enabled). You can also upload your payment slip screenshot there.",
+        "answerMy": "ဆိုင်ရှင်မှ အော်ဒါလက်ခံ (Approve) ပြီးပါက \"ကျွန်ုပ်၏ အော်ဒါများ\" ထဲသို့ ဝင်၍ KBZPay / WavePay / Bank QR (သို့) ပစ္စည်းရောက်မှ ငွေရှင်းစနစ်ဖြင့် ပေးချေနိုင်ပြီး ပြေစာ Screenshot တင်ပေးနိုင်ပါသည်။"
+      },
+      {
+        "id": "UGB-03",
+        "active": true,
+        "labelEn": "Delivery Time & Areas",
+        "labelMy": "🚚 ပို့ဆောင်ချိန်နှင့် နေရာများ",
+        "answerEn": "After payment confirmation or order approval, our kitchen prepares fresh dishes and delivers within 15–30 minutes across Yangon & Mandalay delivery zones.",
+        "answerMy": "အော်ဒါအတည်ပြုပြီး (သို့) ငွေရှင်းပြီးပါက မိနစ် ၁၅ မှ မိနစ် ၃၀ အတွင်း လတ်လတ်ဆတ်ဆတ် ပို့ဆောင်ပေးပါသည်။ ပို့ဆောင်မည့်လိပ်စာကို Checkout တွင် ပြင်ဆင်နိုင်ပါသည်။"
+      },
+      {
+        "id": "UGB-04",
+        "active": true,
+        "labelEn": "Coupons & VIP Benefits",
+        "labelMy": "🎟️ ကူပွန်နှင့် VIP အကောင့်",
+        "answerEn": "Go to \"My Coupons\" and tap (+) to add any valid coupon code you received. VIP Coupon accounts unlock exclusive discounts automatically when verified.",
+        "answerMy": "\"ကူပွန်များ\" စာမျက်နှာတွင် (+) ကိုနှိပ်၍ သင့်ထံရှိ ကူပွန်ကုဒ်ကို ထည့်သွင်းနိုင်ပါသည်။ VIP အကောင့်များအတွက် အထူးလျှော့ဈေးကူပွန်များကိုလည်း အသုံးပြုနိုင်ပါသည်။"
+      },
+      {
+        "id": "UGB-05",
+        "active": true,
+        "labelEn": "How to Cancel an Order?",
+        "labelMy": "❌ အော်ဒါ ပယ်ဖျက်လိုပါက",
+        "answerEn": "Open \"My Orders\" and tap \"Cancel Order\" on any active order before delivery. Select or type your reason — it is sent straight to the shop owner.",
+        "answerMy": "ပို့ဆောင်မှု မပြီးသေးသော အော်ဒါများကို \"ကျွန်ုပ်၏ အော်ဒါများ\" ထဲတွင် \"အော်ဒါပယ်ဖျက်မည်\" ကိုနှိပ်၍ အကြောင်းပြချက်ရေးသားကာ ပယ်ဖျက်နိုင်ပါသည်။"
+      }
+    ],
+    "updatedAt": "2026-11-26T15:25:39.511Z"
   }
 }

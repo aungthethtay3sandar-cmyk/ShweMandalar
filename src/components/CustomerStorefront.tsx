@@ -34,6 +34,7 @@ import {
 import { t } from '../i18n/translations';
 import type {
   AppSettings,
+  BackgroundPresetId,
   Coupon,
   Language,
   MenuCategory,
@@ -403,14 +404,24 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
   };
 
   const handleUpdateSettings = async (patch: Partial<AppSettings>) => {
+    const normalizedPatch: Partial<AppSettings> = { ...patch };
+    if (patch.backgroundPreset && !patch.theme) {
+      normalizedPatch.theme = patch.backgroundPreset === 'alabaster_day' ? 'light' : 'dark';
+    } else if (patch.theme && !patch.backgroundPreset) {
+      if (patch.theme === 'light') {
+        normalizedPatch.backgroundPreset = 'alabaster_day';
+      } else if (settings.backgroundPreset === 'alabaster_day') {
+        normalizedPatch.backgroundPreset = 'midnight_neon';
+      }
+    }
     if (!user) {
-      onGuestSettingsChange?.(patch);
+      onGuestSettingsChange?.(normalizedPatch);
       return;
     }
     try {
       await apiFetch('/api/settings', {
         method: 'PUT',
-        body: JSON.stringify(patch),
+        body: JSON.stringify(normalizedPatch),
       });
       await onRefresh();
     } catch (err: any) {
@@ -630,7 +641,8 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
           labelEn: 'Pending Approval',
           labelMy: 'ဆိုင်ရှင်အတည်ပြုမှု စောင့်နေ',
           stepIndex: 0,
-          badgeClass: 'bg-amber-500/15 text-amber-500 border-amber-500/30',
+          badgeClass:
+            'bg-[var(--app-magenta-soft)] text-[var(--app-magenta-text)] border-[var(--app-magenta-border)]',
           icon: <Clock className="w-3.5 h-3.5" />,
         };
       case 'approved':
@@ -638,7 +650,8 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
           labelEn: 'Approved',
           labelMy: 'အတည်ပြုပြီး',
           stepIndex: 1,
-          badgeClass: 'bg-cyan-500/15 text-cyan-500 border-cyan-500/30',
+          badgeClass:
+            'bg-[var(--app-accent-soft)] text-[var(--app-accent-text)] border-[var(--app-accent-border)]',
           icon: <CheckCircle2 className="w-3.5 h-3.5" />,
         };
       case 'preparing':
@@ -646,7 +659,8 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
           labelEn: 'Preparing in Kitchen',
           labelMy: 'မီးဖိုချောင်တွင် ချက်ပြုတ်နေ',
           stepIndex: 2,
-          badgeClass: 'bg-violet-500/15 text-violet-400 border-violet-500/30',
+          badgeClass:
+            'bg-[var(--app-magenta-soft)] text-[var(--app-magenta-text)] border-[var(--app-magenta-border)]',
           icon: <ChefHat className="w-3.5 h-3.5" />,
         };
       case 'delivered':
@@ -696,36 +710,36 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
     return (
       <div
         key={order.id}
-        className="p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 space-y-4"
+        className="p-5 rounded-xl glass-panel space-y-4"
       >
         {/* Top Row: ID, Timestamps, Status Badge */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-mono-tabular font-bold text-sm text-cyan-500">
+              <span className="font-mono-tabular font-bold text-sm text-[var(--app-magenta-text)]">
                 {order.id}
               </span>
-              <span className="text-slate-400">·</span>
-              <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+              <span className="text-[var(--app-text-muted)]">·</span>
+              <span className="font-mono-tabular text-[var(--app-text-muted)]">
                 {new Date(order.createdAt).toLocaleString()}
               </span>
               {order.pricingType === 'coupon' ? (
                 <>
-                  <span className="text-slate-400">·</span>
-                  <span className="text-amber-500 font-semibold">
+                  <span className="text-[var(--app-text-muted)]">·</span>
+                  <span className="text-[var(--app-magenta-text)] font-semibold">
                     Coupon: {order.couponCode} (-{order.discountAmount.toLocaleString()} MMK)
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="text-slate-400">·</span>
-                  <span className="text-slate-400">
+                  <span className="text-[var(--app-text-muted)]">·</span>
+                  <span className="text-[var(--app-text-muted)]">
                     {language === 'my' ? 'ပုံမှန်ဈေး' : 'Regular Price'}
                   </span>
                 </>
               )}
             </div>
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-tabular">
+            <div className="text-[11px] text-[var(--app-text-muted)] font-mono-tabular">
               {language === 'my' ? 'နောက်ဆုံးအခြေအနေပြောင်းချိန် - ' : 'Last status update: '}
               {new Date(order.updatedAt || order.createdAt).toLocaleString()}
             </div>
@@ -737,7 +751,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-bold ${
                   isPaid
                     ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
-                    : 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border-slate-300 dark:border-slate-700'
+                    : 'glass-surface-sub text-[var(--app-text-muted)] border-[var(--app-glass-border)]'
                 }`}
               >
                 <CreditCard className="w-3 h-3" />
@@ -774,17 +788,17 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                       reached
                         ? order.status === 'delivered'
                           ? 'bg-emerald-500'
-                          : 'bg-cyan-500'
-                        : 'bg-slate-200 dark:bg-slate-800'
+                          : 'bg-[var(--app-magenta)]'
+                        : 'bg-[var(--app-glass-border)]'
                     }`}
                   />
                   <div
                     className={`text-[11px] font-medium truncate ${
                       isCurrent
-                        ? 'text-cyan-500 font-semibold'
+                        ? 'text-[var(--app-magenta-text)] font-semibold'
                         : reached
-                          ? 'text-slate-700 dark:text-slate-300'
-                          : 'text-slate-400 dark:text-slate-500'
+                          ? 'text-[var(--app-text)]'
+                          : 'text-[var(--app-text-muted)]'
                     }`}
                   >
                     {language === 'my' ? step.labelMy : step.labelEn}
@@ -801,7 +815,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                 : 'You cancelled this order. Your reason has been sent to the Admin.'}
             </div>
             {order.cancelReason && (
-              <div className="text-[11px] text-rose-400 dark:text-rose-300">
+              <div className="text-[11px] text-rose-400">
                 {language === 'my' ? 'အကြောင်းပြချက်: ' : 'Reason: '}
                 {order.cancelReason}
               </div>
@@ -816,7 +830,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
         )}
 
         {/* Itemized Dishes */}
-        <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 bg-slate-50 dark:bg-slate-900/60 p-3 rounded-lg border border-slate-200/70 dark:border-slate-800/70">
+        <div className="text-xs text-[var(--app-text)] space-y-1.5 glass-surface-sub p-3 rounded-lg">
           {order.items.map((i, idx) => (
             <div key={idx} className="flex items-center justify-between gap-2">
               <span>
@@ -828,7 +842,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
             </div>
           ))}
           {order.notes && (
-            <div className="pt-1.5 mt-1.5 border-t border-slate-200/60 dark:border-slate-800/60 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="pt-1.5 mt-1.5 border-t border-[var(--app-glass-border)] text-[11px] text-[var(--app-text-muted)]">
               {language === 'my' ? 'မှတ်ချက်: ' : 'Notes: '}
               {order.notes}
             </div>
@@ -837,18 +851,18 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
 
         {/* Approval Notification & Customer Payment Section */}
         {isApprovedOrActive && !isPaid && (
-          <div className="p-4 rounded-xl bg-cyan-500/8 border border-cyan-500/35 space-y-3.5">
+          <div className="p-4 rounded-xl bg-[var(--app-accent-soft)] border border-[var(--app-accent-border)] space-y-3.5">
             <div className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-5 h-5 text-cyan-500 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-5 h-5 text-[var(--app-accent-text)] shrink-0 mt-0.5" />
               <div className="space-y-1 text-xs leading-relaxed">
-                <p className="font-bold text-cyan-600 dark:text-cyan-300">
+                <p className="font-bold text-[var(--app-accent-text)]">
                   လူကြီးမင်းမှာယူသော product အားဆိုင်ရှင်မှ ရရှိနိုင်ကြောင်းအကြောင်းပြန်ထားပါသည်
                 </p>
-                <p className="text-slate-700 dark:text-slate-200 font-medium">
+                <p className="text-[var(--app-text)] font-medium">
                   အောက်ပါနည်းလမ်းများမှငွေရှင်း (15 မိနစ်မှ - မိနစ်30) အတွင်း ပို့ဆောင်ပေးပါမည်
                 </p>
                 {paymentConfig?.requireDeposit && (
-                  <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 pt-0.5">
+                  <p className="text-[11px] font-semibold text-[var(--app-magenta-text)] pt-0.5">
                     စရံငွေ {paymentConfig.depositAmount.toLocaleString()} MMK ကြိုတင်လွှဲပြီး
                     ငွေလွှဲပြေစာ Screenshot ပူးတွဲပေးပို့ပါ
                   </p>
@@ -868,8 +882,8 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                     }
                     className={`p-3 rounded-xl border transition-colors cursor-pointer space-y-2 ${
                       isSelected
-                        ? 'bg-cyan-500/12 border-cyan-500 shadow-xs'
-                        : 'bg-white/80 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 hover:border-cyan-500/50'
+                        ? 'bg-[var(--app-magenta-soft)] border-[var(--app-magenta-border)] shadow-xs'
+                        : 'glass-surface-sub hover:border-[var(--app-accent-border)]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -877,15 +891,15 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                         <div
                           className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                             isSelected
-                              ? 'bg-cyan-500 text-slate-950'
-                              : 'bg-cyan-500/10 text-cyan-500'
+                              ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)]'
+                              : 'bg-[var(--app-accent-soft)] text-[var(--app-accent-text)]'
                           }`}
                         >
                           <Wallet className="w-3.5 h-3.5" />
                         </div>
                         <div className="min-w-0">
                           <div className="text-xs font-bold truncate">{method.bankName}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          <div className="text-[11px] text-[var(--app-text-muted)] truncate">
                             {method.accountName}
                           </div>
                         </div>
@@ -901,16 +915,16 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                               url: method.qrCodeUrl!,
                             });
                           }}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold hover:border-cyan-500 cursor-pointer shrink-0"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md glass-surface-sub text-[10px] font-semibold hover:border-[var(--app-accent-border)] cursor-pointer shrink-0"
                         >
-                          <QrCode className="w-3 h-3 text-cyan-500" />
+                          <QrCode className="w-3 h-3 text-[var(--app-accent-text)]" />
                           <span>QR</span>
                         </button>
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800/70">
-                      <span className="font-mono-tabular text-xs font-bold text-slate-800 dark:text-slate-100">
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg glass-input">
+                      <span className="font-mono-tabular text-xs font-bold text-[var(--app-text)]">
                         {method.phoneNumber}
                       </span>
                       <button
@@ -919,7 +933,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                           e.stopPropagation();
                           void handleCopyText(method.phoneNumber, method.bankName);
                         }}
-                        className="inline-flex items-center gap-1 text-[11px] text-cyan-500 hover:text-cyan-400 font-semibold cursor-pointer"
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--app-magenta-text)] hover:opacity-80 font-semibold cursor-pointer"
                       >
                         <Copy className="w-3 h-3" />
                         <span>Copy</span>
@@ -927,7 +941,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                     </div>
 
                     {method.notes && (
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="text-[11px] text-[var(--app-text-muted)]">
                         {method.notes}
                       </div>
                     )}
@@ -943,7 +957,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                   className={`p-3 rounded-xl border transition-colors cursor-pointer flex items-center gap-2.5 ${
                     selectedMethodId === 'COD'
                       ? 'bg-emerald-500/12 border-emerald-500 shadow-xs'
-                      : 'bg-white/80 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800 hover:border-emerald-500/50'
+                      : 'glass-surface-sub hover:border-emerald-500/50'
                   }`}
                 >
                   <div
@@ -957,7 +971,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-bold">Cash on Delivery</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <div className="text-[11px] text-[var(--app-text-muted)]">
                       {language === 'my'
                         ? 'ပစ္စည်းလက်ခံရရှိမှ ငွေရှင်းမည်'
                         : 'Pay cash when order arrives'}
@@ -971,7 +985,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
             {selectedMethodId !== 'COD' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-[11px] font-semibold text-[var(--app-text)] mb-1">
                     {language === 'my'
                       ? 'ငွေလွှဲ Transaction No. / မှတ်ချက်'
                       : 'Transaction Ref / Note'}
@@ -985,16 +999,16 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                     placeholder={
                       language === 'my' ? 'ဥပမာ - KPay Last 4 digits' : 'e.g. Last 4 digits or ref'
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                  <label className="block text-[11px] font-semibold text-[var(--app-text)] mb-1">
                     {language === 'my' ? 'ငွေလွှဲပြေစာ Screenshot' : 'Payment Receipt Screenshot'}
                   </label>
                   {proofValue ? (
-                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-500/40">
+                    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg glass-input border-emerald-500/40">
                       <button
                         type="button"
                         onClick={() =>
@@ -1008,7 +1022,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                         <img
                           src={proofValue}
                           alt="Receipt preview"
-                          className="w-6 h-6 rounded object-cover border border-slate-700"
+                          className="w-6 h-6 rounded object-cover border border-[var(--app-glass-border)]"
                         />
                         <span>{language === 'my' ? 'ပြေစာပုံ ကြည့်မည်' : 'View Receipt'}</span>
                       </button>
@@ -1021,14 +1035,14 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                             return next;
                           })
                         }
-                        className="p-1 text-slate-400 hover:text-rose-500 cursor-pointer"
+                        className="p-1 text-[var(--app-text-muted)] hover:text-rose-500 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   ) : (
-                    <label className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 hover:border-cyan-500 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
-                      <ImagePlus className="w-3.5 h-3.5 text-cyan-500" />
+                    <label className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg glass-input border-dashed hover:border-[var(--app-accent)] text-xs text-[var(--app-text)] cursor-pointer">
+                      <ImagePlus className="w-3.5 h-3.5 text-[var(--app-accent-text)]" />
                       <span>
                         {language === 'my' ? 'ပြေစာ Screenshot တင်မည်' : 'Upload Receipt Image'}
                       </span>
@@ -1079,7 +1093,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                     : `Payment Verified (${order.paymentMethodName || 'Paid'})`}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-300">
+              <div className="text-[11px] text-[var(--app-text-muted)]">
                 (15 မိနစ်မှ - မိနစ်30) အတွင်း ပို့ဆောင်ပေးပါမည်
                 {order.paymentReference ? ` · Ref: ${order.paymentReference}` : ''}
               </div>
@@ -1104,20 +1118,20 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
         )}
 
         {/* Price Summary & Footer */}
-        <div className="pt-2 border-t border-slate-200/70 dark:border-slate-800/70 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-cyan-500 shrink-0" />
+        <div className="pt-2 border-t border-[var(--app-glass-border)] flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-[var(--app-text-muted)] flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-[var(--app-accent-text)] shrink-0" />
             <span>{order.userLocation}</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 ml-auto">
             <div className="text-right font-mono-tabular">
               {order.discountAmount > 0 && (
-                <div className="text-[11px] text-slate-400 line-through">
+                <div className="text-[11px] text-[var(--app-text-muted)] line-through">
                   {order.subtotal.toLocaleString()} MMK
                 </div>
               )}
-              <div className="text-sm font-bold text-cyan-500">
+              <div className="text-sm font-bold text-[var(--app-magenta-text)]">
                 {language === 'my' ? 'စုစုပေါင်း - ' : 'Total: '}
                 {order.totalPrice.toLocaleString()} MMK
               </div>
@@ -1151,21 +1165,21 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
   return (
     <div className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-slate-200 dark:border-slate-800/80">
+      <header className="flex flex-wrap items-center justify-between gap-4 pb-5 mb-6 border-b border-[var(--app-glass-border)]">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={onOpenMobileNav}
             aria-label="Open navigation"
-            className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer"
+            className="lg:hidden p-2 rounded-lg glass-surface-sub cursor-pointer"
           >
             <MenuIcon className="w-5 h-5" />
           </button>
           <div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="text-xs text-[var(--app-text-muted)]">
               <span>{language === 'my' ? settings.restaurantNameMy : settings.restaurantNameEn}</span>
               <span aria-hidden="true"> · </span>
-              <span className={isVip ? 'text-amber-500 font-semibold' : ''}>
+              <span className={isVip ? 'text-[var(--app-magenta-text)] font-semibold' : ''}>
                 {!user
                   ? language === 'my'
                     ? 'အများသုံး စားသောက်ဆိုင် ဝဘ်ဆိုက်'
@@ -1196,7 +1210,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
               onClick={onOpenLogin}
               className="px-3 py-2 text-xs"
             >
-              <LogIn className="w-4 h-4 text-cyan-500" />
+              <LogIn className="w-4 h-4 text-[var(--app-accent-text)]" />
               <span>{language === 'my' ? 'အကောင့်ဝင်မည်' : 'Sign In'}</span>
             </RippleButton>
           )}
@@ -1206,7 +1220,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
               onClick={() => onSelectTab('guide')}
               className="px-3 py-2 text-xs"
             >
-              <HelpCircle className={`w-4 h-4 ${activeTab === 'guide' ? '' : 'text-sky-500'}`} />
+              <HelpCircle className="w-4 h-4" />
               <span>{t(language, 'customerNavGuide')}</span>
             </RippleButton>
           )}
@@ -1215,7 +1229,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
             onClick={() => setHistoryModalOpen(true)}
             className="px-3 py-2 text-xs"
           >
-            <History className="w-4 h-4 text-cyan-500" />
+            <History className="w-4 h-4 text-[var(--app-accent-text)]" />
             <span>
               {language === 'my' ? 'အော်ဒါမှတ်တမ်း' : 'Order History'}
               {orders.length > 0 ? ` (${orders.length})` : ''}
@@ -1229,9 +1243,9 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
             className="px-3 py-2 text-xs"
           >
             {settings.theme === 'dark' ? (
-              <Sun className="w-3.5 h-3.5 text-amber-400" />
+              <Sun className="w-3.5 h-3.5 text-[var(--app-magenta-text)]" />
             ) : (
-              <Moon className="w-3.5 h-3.5" />
+              <Moon className="w-3.5 h-3.5 text-[var(--app-text)]" />
             )}
           </RippleButton>
           <RippleButton
@@ -1261,11 +1275,11 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
           {spotlightDishes.length > 0 && (
             <section
               aria-label={language === 'my' ? 'အမှာများဆုံးနှင့် လတ်တလော အော်ဒါများ' : 'Most Ordered & Just Ordered'}
-              className="p-4 sm:p-5 rounded-2xl bg-white/95 dark:bg-[#0c1021]/95 border border-amber-500/35 shadow-sm space-y-3.5"
+              className="p-4 sm:p-5 rounded-2xl glass-panel border-[var(--app-magenta-border)] shadow-sm space-y-3.5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-500 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-[var(--app-magenta-soft)] border border-[var(--app-magenta-border)] text-[var(--app-magenta-text)] flex items-center justify-center shrink-0">
                     <TrendingUp className="w-4 h-4" />
                   </div>
                   <div>
@@ -1274,7 +1288,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                         ? 'အမှာများဆုံးနှင့် အခုလေးတင် မှာယူထားသော ဟင်းလျာများ'
                         : 'Most Ordered & Just Ordered'}
                     </h2>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-[11px] text-[var(--app-text-muted)]">
                       {language === 'my'
                         ? 'Customer များ အများဆုံး မှာယူသော ဟင်းလျာနှင့် လတ်တလော အမှာတင်ထားသော ဟင်းလျာများ'
                         : 'Top-ordered dishes and freshly placed customer favorites shown first'}
@@ -1291,18 +1305,18 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                   return (
                     <div
                       key={`spot-${item.id}`}
-                      className="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 flex items-center gap-3 hover:border-cyan-500/50 transition-colors"
+                      className="p-3 rounded-xl glass-product-card flex items-center gap-3 hover:border-[var(--app-accent-border)] transition-colors"
                     >
                       <img
                         src={item.imageUrl}
                         alt={item.nameEn}
                         referrerPolicy="no-referrer"
-                        className="w-16 h-16 rounded-lg object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                        className="w-16 h-16 rounded-lg object-cover shrink-0 border border-[var(--app-glass-border)]"
                       />
                       <div className="min-w-0 flex-1 space-y-1">
                         <div
                           className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide ${
-                            isNewest ? 'text-cyan-500' : 'text-amber-500'
+                            isNewest ? 'text-[var(--app-accent-text)]' : 'text-[var(--app-magenta-text)]'
                           }`}
                         >
                           {isNewest ? (
@@ -1327,7 +1341,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                           {language === 'my' ? item.nameMy : item.nameEn}
                         </div>
                         <div className="flex items-center justify-between gap-2 pt-0.5">
-                          <span className="font-mono-tabular text-xs font-semibold text-slate-700 dark:text-slate-200">
+                          <span className="font-mono-tabular text-xs font-semibold text-[var(--app-text)]">
                             {item.priceMmk.toLocaleString()} MMK
                           </span>
                           {qty === 0 ? (
@@ -1370,17 +1384,17 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
           )}
 
           {/* Hero Feast Banner */}
-          <div className="relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 h-[220px] sm:h-[260px]">
+          <div className="relative rounded-2xl overflow-hidden border border-[var(--app-glass-border)] h-[220px] sm:h-[260px]">
             <img
               src="/src/assets/images/hero_myanmar_grill_1794755934858.jpg"
               alt="Shwe Mandalay Myanmar Traditional and Charcoal Grill Feast"
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#070913]/95 via-[#070913]/75 to-transparent flex flex-col justify-center px-6 sm:px-10">
+            <div className="absolute inset-0 bg-gradient-to-r from-[#020306]/95 via-[#020306]/75 to-transparent flex flex-col justify-center px-6 sm:px-10">
               <div className="max-w-xl space-y-2">
                 {isVip && (
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FC36BE]">
                     <Crown className="w-4 h-4" />
                     <span>
                       {language === 'my'
@@ -1389,12 +1403,12 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                     </span>
                   </div>
                 )}
-                <h2 className="font-display text-2xl sm:text-4xl font-bold text-white leading-tight [text-wrap:balance]">
+                <h2 className="font-display text-2xl sm:text-4xl font-bold text-[#EFE7DA] leading-tight [text-wrap:balance]">
                   {language === 'my'
                     ? `စစ်မှန်သော မြန်မာ့ရိုးရာနှင့် မီးသွေးကင် ဟင်းလျာ ${menu.length} မျိုး`
                     : 'Authentic Myanmar Heritage & Hardwood Charcoal Grill'}
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-300">
+                <p className="text-xs sm:text-sm text-[#7CE6FC]/90">
                   {language === 'my'
                     ? 'အော်ဒါတင်ပြီးသည်နှင့် စားဖိုမှူးမှ လတ်လတ်ဆတ်ဆတ် ချက်ပြုတ်ပေးပါမည်။'
                     : 'Freshly prepared to order — track instant kitchen approval & apply member coupons at checkout.'}
@@ -1405,7 +1419,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
 
           {/* Category Filter + Search */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg glass-surface-sub">
               {(
                 [
                   { id: 'all', label: t(language, 'allCategories') },
@@ -1419,10 +1433,10 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                   key={cat.id}
                   type="button"
                   onClick={() => setCategoryFilter(cat.id)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors ${
                     categoryFilter === cat.id
-                      ? 'bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-300 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] shadow-xs font-semibold'
+                      : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                   }`}
                 >
                   {cat.label}
@@ -1431,13 +1445,13 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
             </div>
 
             <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[var(--app-text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t(language, 'searchMenu')}
-                className="w-full pl-8 pr-3 py-2 rounded-lg bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 text-xs outline-none focus:border-cyan-500"
+                className="w-full pl-8 pr-3 py-2 rounded-lg glass-input text-xs outline-none"
               />
             </div>
           </div>
@@ -1451,15 +1465,15 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
               return (
                 <div
                   key={item.id}
-                  className={`rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5 ${
+                  className={`rounded-xl glass-product-card overflow-hidden flex flex-col transition-transform duration-200 hover:-translate-y-0.5 ${
                     hl
                       ? isNewest
-                        ? 'border-cyan-500/60'
-                        : 'border-amber-500/45'
-                      : 'border-slate-200 dark:border-slate-800'
+                        ? 'border-[var(--app-accent-border)]'
+                        : 'border-[var(--app-magenta-border)]'
+                      : ''
                   }`}
                 >
-                  <div className="relative aspect-[4/3] bg-slate-900 overflow-hidden">
+                  <div className="relative aspect-[4/3] bg-[#020306] overflow-hidden">
                     <img
                       src={item.imageUrl}
                       alt={item.nameEn}
@@ -1473,8 +1487,8 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                       <div
                         className={`absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold backdrop-blur-md border ${
                           isNewest
-                            ? 'bg-cyan-950/85 border-cyan-400/60 text-cyan-300'
-                            : 'bg-amber-950/85 border-amber-400/60 text-amber-300'
+                            ? 'bg-[#020306]/85 border-[#7CE6FC]/70 text-[#7CE6FC]'
+                            : 'bg-[#020306]/85 border-[#FC36BE]/70 text-[#FF7AD6]'
                         }`}
                       >
                         {isNewest ? <Clock className="w-3 h-3" /> : <Flame className="w-3 h-3" />}
@@ -1490,7 +1504,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                       </div>
                     )}
                     <div className="absolute bottom-3 left-3 right-3 text-white">
-                      <div className="text-[11px] uppercase tracking-wider text-cyan-300">
+                      <div className="text-[11px] uppercase tracking-wider text-[#7CE6FC]">
                         {item.category}
                         {item.isSignature ? ' · Signature' : ''}
                         {' · '}
@@ -1503,12 +1517,12 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                   </div>
 
                   <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <p className="text-xs text-[var(--app-text-muted)] leading-relaxed">
                       {language === 'my' ? item.descriptionMy : item.descriptionEn}
                     </p>
 
-                    <div className="flex items-center justify-between pt-3 border-t border-slate-200/70 dark:border-slate-800/70">
-                      <div className="font-mono-tabular text-base font-bold text-slate-900 dark:text-white">
+                    <div className="flex items-center justify-between pt-3 border-t border-[var(--app-glass-border)]">
+                      <div className="font-mono-tabular text-base font-bold text-[var(--app-text)]">
                         {item.priceMmk.toLocaleString()} MMK
                       </div>
 
@@ -1557,8 +1571,8 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
       {activeTab === 'orders' && (
         <div className="space-y-5">
           {/* Summary Strip + Sub-Tab Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800">
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl glass-panel">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg glass-surface-sub">
               {(
                 [
                   {
@@ -1587,8 +1601,8 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                   onClick={() => setOrderSubTab(tab.id)}
                   className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors ${
                     orderSubTab === tab.id
-                      ? 'bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-300 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] shadow-xs font-semibold'
+                      : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                   }`}
                 >
                   {tab.label}
@@ -1598,10 +1612,10 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
 
             <div className="flex items-center gap-4 text-xs">
               <div>
-                <span className="text-slate-500 dark:text-slate-400">
+                <span className="text-[var(--app-text-muted)]">
                   {language === 'my' ? 'စုစုပေါင်းသုံးစွဲငွေ: ' : 'Total Spent: '}
                 </span>
-                <span className="font-mono-tabular font-bold text-cyan-500">
+                <span className="font-mono-tabular font-bold text-[var(--app-magenta-text)]">
                   {totalSpentAllTime.toLocaleString()} MMK
                 </span>
               </div>
@@ -1610,15 +1624,15 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                 onClick={() => setHistoryModalOpen(true)}
                 className="px-3 py-1.5 text-xs"
               >
-                <Receipt className="w-3.5 h-3.5 text-cyan-500" />
+                <Receipt className="w-3.5 h-3.5 text-[var(--app-accent-text)]" />
                 <span>{language === 'my' ? 'မှတ်တမ်း Popup ဖွင့်မည်' : 'Open History Modal'}</span>
               </RippleButton>
             </div>
           </div>
 
           {filterOrdersList(orderSubTab).length === 0 ? (
-            <div className="p-10 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 text-center space-y-3">
-              <p className="text-sm text-slate-500">
+            <div className="p-10 rounded-xl glass-panel text-center space-y-3">
+              <p className="text-sm text-[var(--app-text-muted)]">
                 {!user
                   ? language === 'my'
                     ? 'သင့်အော်ဒါမှတ်တမ်းများနှင့် အခြေအနေများကို ကြည့်ရှုရန် အကောင့်ဝင်ပါ။'
@@ -1661,23 +1675,21 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
       {activeTab === 'coupons' && (
         <div className="space-y-5">
           <div
-            className={`p-5 rounded-xl border ${
-              isVip
-                ? 'bg-amber-500/10 border-amber-400/50'
-                : 'bg-white/95 dark:bg-[#0c1021]/95 border-slate-200 dark:border-slate-800'
+            className={`p-5 rounded-xl glass-panel ${
+              isVip ? 'border-[var(--app-magenta-border)]' : ''
             }`}
           >
             <div className="flex items-center gap-2.5">
               {isVip ? (
-                <Crown className="w-6 h-6 text-amber-400" />
+                <Crown className="w-6 h-6 text-[var(--app-magenta-text)]" />
               ) : (
-                <Sparkles className="w-6 h-6 text-cyan-400" />
+                <Sparkles className="w-6 h-6 text-[var(--app-accent-text)]" />
               )}
               <div>
                 <h2 className="font-display font-bold text-lg">
                   {isVip ? t(language, 'vipAccount') : t(language, 'standardAccount')}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-[var(--app-text-muted)]">
                   {language === 'my'
                     ? 'သင့်ထံတွင် ကူပွန်ကုဒ်ရှိပါက (+) ကိုနှိပ်၍ ထည့်သွင်းအသုံးပြုနိုင်ပါသည်။'
                     : 'Tap (+) to add a coupon code you received, then apply it at checkout.'}
@@ -1690,17 +1702,17 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
             {claimedCoupons.map((c) => (
               <div
                 key={c.id}
-                className={`p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border flex items-center justify-between gap-4 ${
-                  c.vipOnly ? 'border-amber-400/50' : 'border-slate-200 dark:border-slate-800'
+                className={`p-5 rounded-xl glass-panel flex items-center justify-between gap-4 ${
+                  c.vipOnly ? 'border-[var(--app-magenta-border)]' : ''
                 }`}
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono-tabular text-base font-bold text-cyan-500">
+                    <span className="font-mono-tabular text-base font-bold text-[var(--app-accent-text)]">
                       {c.code}
                     </span>
                     {c.vipOnly && (
-                      <span className="text-xs font-semibold text-amber-500 inline-flex items-center gap-1">
+                      <span className="text-xs font-semibold text-[var(--app-magenta-text)] inline-flex items-center gap-1">
                         <Crown className="w-3.5 h-3.5" />
                         VIP
                       </span>
@@ -1709,7 +1721,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                   <div className="text-sm font-medium mt-1">
                     {language === 'my' ? c.titleMy : c.titleEn}
                   </div>
-                  <div className="text-xs text-slate-500 font-mono-tabular mt-1">
+                  <div className="text-xs text-[var(--app-text-muted)] font-mono-tabular mt-1">
                     Min spend: {c.minSpend.toLocaleString()} MMK
                   </div>
                 </div>
@@ -1729,7 +1741,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                     type="button"
                     onClick={() => handleRemoveClaimedCoupon(c.code)}
                     aria-label={`Remove ${c.code}`}
-                    className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                    className="p-2 rounded-lg text-[var(--app-text-muted)] hover:text-rose-500 hover:bg-[var(--app-glass-hover)] cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1750,12 +1762,12 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                 setAddCouponOpen(true);
               }}
               aria-label={language === 'my' ? 'ကူပွန်ကုဒ် ထည့်သွင်းမည်' : 'Add coupon code'}
-              className="min-h-[120px] p-6 rounded-xl border-2 border-dashed border-cyan-500/40 bg-white/60 dark:bg-[#0c1021]/60 hover:bg-cyan-500/5 hover:border-cyan-400 transition-colors flex flex-col items-center justify-center gap-2.5 cursor-pointer group"
+              className="min-h-[120px] p-6 rounded-xl border-2 border-dashed border-[var(--app-accent-border)] glass-surface-sub hover:bg-[var(--app-accent-soft)] transition-colors flex flex-col items-center justify-center gap-2.5 cursor-pointer group"
             >
-              <div className="w-11 h-11 rounded-full border-2 border-cyan-400/60 bg-cyan-500/10 text-cyan-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <div className="w-11 h-11 rounded-full border-2 border-[var(--app-magenta-border)] bg-[var(--app-magenta-soft)] text-[var(--app-magenta-text)] flex items-center justify-center group-hover:scale-110 transition-transform">
                 <Plus className="w-6 h-6" />
               </div>
-              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <span className="text-xs font-semibold text-[var(--app-text)]">
                 {language === 'my' ? 'ကူပွန်ကုဒ် ထည့်သွင်းမည်' : 'Add Coupon Code'}
               </span>
             </button>
@@ -1773,11 +1785,43 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
         />
       )}
 
-      {/* ==================== TAB 5: PREFERENCES ==================== */}
-      {activeTab === 'settings' && (
-        <div className="max-w-xl p-5 rounded-xl bg-white/95 dark:bg-[#0c1021]/95 border border-slate-200 dark:border-slate-800 space-y-4">
+      {/* ==================== TAB 5: PREFERENCES (COLOR THEORY & THEME) ==================== */}
+      {activeTab === 'settings' && (() => {
+        const palettes: Array<{
+          id: BackgroundPresetId;
+          theme: 'dark' | 'light';
+          labelEn: string;
+          labelMy: string;
+          bgHex: string;
+          textHex: string;
+          buttonHex: string;
+          previewBg: string;
+        }> = [
+          {
+            id: 'midnight_neon',
+            theme: 'dark',
+            labelEn: 'Dark Mode · Black / Cyan / Magenta',
+            labelMy: 'Dark Mode · အနက် / Cyan / Magenta',
+            bgHex: '#020306',
+            textHex: '#7CE6FC',
+            buttonHex: '#FC36BE',
+            previewBg: 'linear-gradient(135deg, #020306 0%, #071624 55%, #2b0722 100%)',
+          },
+          {
+            id: 'alabaster_day',
+            theme: 'light',
+            labelEn: 'Light Mode · Bone / Indigo / Amber',
+            labelMy: 'Light Mode · Bone / Indigo Black / Amber',
+            bgHex: '#EFE7DA',
+            textHex: '#070C29',
+            buttonHex: '#FF9E0D',
+            previewBg: 'linear-gradient(135deg, #EFE7DA 0%, #FFF7EB 55%, #FF9E0D 100%)',
+          },
+        ];
+        return (
+        <div className="max-w-2xl p-5 rounded-2xl glass-panel space-y-5">
           <h2 className="font-display font-bold text-lg">{t(language, 'customerNavSettings')}</h2>
-          <div className="flex items-center justify-between py-2 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-center justify-between py-2 border-b border-[var(--app-glass-border)]">
             <span className="text-sm font-medium">Theme Mode</span>
             <RippleButton
               variant="secondary"
@@ -1789,7 +1833,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
               {settings.theme === 'dark' ? 'Switch Light' : 'Switch Dark'}
             </RippleButton>
           </div>
-          <div className="flex items-center justify-between py-2">
+          <div className="flex items-center justify-between py-2 border-b border-[var(--app-glass-border)]">
             <span className="text-sm font-medium">{t(language, 'languageLabel')}</span>
             <RippleButton
               variant="secondary"
@@ -1799,29 +1843,85 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
               {language === 'en' ? 'Switch မြန်မာ' : 'Switch English'}
             </RippleButton>
           </div>
+          <div className="space-y-3">
+            <div>
+              <div className="text-sm font-semibold">
+                {language === 'my'
+                  ? 'Dark & Light Color System'
+                  : 'Color Theme System'}
+              </div>
+              <p className="text-xs text-[var(--app-text-muted)]">
+                {language === 'my'
+                  ? 'Dark (Black #020306 · Cyan #7CE6FC · Magenta #FC36BE) နှင့် Light (Bone #EFE7DA · Indigo #070C29 · Amber #FF9E0D)'
+                  : 'Dark (Black #020306 · Cyan #7CE6FC · Magenta #FC36BE) & Light (Bone #EFE7DA · Indigo #070C29 · Amber #FF9E0D)'}
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {palettes.map((p) => {
+                const active = settings.theme === p.theme;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() =>
+                      handleUpdateSettings({
+                        backgroundPreset: p.id,
+                        theme: p.theme,
+                      })
+                    }
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer glass-surface-sub ${
+                      active
+                        ? 'ring-2 ring-[var(--app-accent)] border-[var(--app-accent-border)]'
+                        : 'hover:border-[var(--app-accent-border)]'
+                    }`}
+                  >
+                    <div
+                      className="h-12 rounded-lg mb-2 p-2 flex items-end justify-between border border-white/20"
+                      style={{ background: p.previewBg }}
+                    >
+                      <span className="text-xs font-bold" style={{ color: p.textHex }}>
+                        Aa
+                      </span>
+                      <span
+                        className="w-7 h-3 rounded-sm border border-white/30"
+                        style={{ backgroundColor: p.buttonHex }}
+                      />
+                    </div>
+                    <div className="text-xs font-semibold truncate">
+                      {language === 'my' ? p.labelMy : p.labelEn}
+                    </div>
+                    <div className="text-[10px] font-mono-tabular text-[var(--app-text-muted)] mt-0.5">
+                      {p.bgHex} · {p.textHex} · {p.buttonHex}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ==================== SLIDE-OVER CART & CHECKOUT DRAWER ==================== */}
       {cartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-xs">
-          <div className="w-full max-w-md h-full bg-white dark:bg-[#0c1021] border-l border-slate-200 dark:border-slate-800 flex flex-col justify-between p-5 overflow-y-auto">
+          <div className="w-full max-w-md h-full glass-sidebar border-l border-[var(--app-glass-border)] flex flex-col justify-between p-5 overflow-y-auto">
             <div>
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-between pb-4 border-b border-[var(--app-glass-border)]">
                 <h3 className="font-display font-bold text-xl">
                   {t(language, 'checkout')} ({totalItemsInCart})
                 </h3>
                 <button
                   type="button"
                   onClick={() => setCartOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {cart.length === 0 ? (
-                <div className="py-16 text-center text-sm text-slate-500">
+                <div className="py-16 text-center text-sm text-[var(--app-text-muted)]">
                   {language === 'my'
                     ? 'သင့်အော်ဒါခြင်းထဲတွင် ဟင်းပွဲမရှိသေးပါ။'
                     : 'Your cart is empty. Add dishes from the menu.'}
@@ -1831,13 +1931,13 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                   {cart.map(({ item, quantity }) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200/60 dark:border-slate-800/60"
+                      className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--app-glass-border)]"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-semibold truncate">
                           {language === 'my' ? item.nameMy : item.nameEn}
                         </div>
-                        <div className="text-xs font-mono-tabular text-slate-500">
+                        <div className="text-xs font-mono-tabular text-[var(--app-text-muted)]">
                           {item.priceMmk.toLocaleString()} MMK × {quantity}
                         </div>
                       </div>
@@ -1867,11 +1967,11 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
             </div>
 
             {cart.length > 0 && (
-              <form onSubmit={handlePlaceOrder} className="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+              <form onSubmit={handlePlaceOrder} className="pt-4 mt-4 border-t border-[var(--app-glass-border)] space-y-3">
                 <div>
                   <label className="block text-xs font-semibold mb-1">
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-cyan-500" />
+                      <MapPin className="w-3.5 h-3.5 text-[var(--app-accent-text)]" />
                       Delivery Location
                     </span>
                   </label>
@@ -1880,14 +1980,14 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                     required
                     value={deliveryLocation}
                     onChange={(e) => setDeliveryLocation(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold mb-1">
                     <span className="inline-flex items-center gap-1">
-                      <Tag className="w-3.5 h-3.5 text-amber-400" />
+                      <Tag className="w-3.5 h-3.5 text-[var(--app-magenta-text)]" />
                       {t(language, 'applyCoupon')}
                     </span>
                   </label>
@@ -1898,7 +1998,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                     placeholder={
                       language === 'my' ? 'ကူပွန်ကုဒ် ရိုက်ထည့်ပါ' : 'Enter your coupon code'
                     }
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono-tabular outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 rounded-lg glass-input text-xs font-mono-tabular outline-none"
                   />
                   {couponCode.trim() && (
                     <div
@@ -1916,7 +2016,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                           key={c.id}
                           type="button"
                           onClick={() => setCouponCode(c.code)}
-                          className="px-2 py-1 rounded border border-amber-400/40 text-amber-500 text-[11px] font-mono-tabular hover:bg-amber-400/10 cursor-pointer"
+                          className="px-2 py-1 rounded border border-[var(--app-magenta-border)] text-[var(--app-magenta-text)] text-[11px] font-mono-tabular hover:bg-[var(--app-magenta-soft)] cursor-pointer"
                         >
                           {c.code}
                         </button>
@@ -1932,24 +2032,24 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Spice level, no peanuts, etc."
-                    className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-cyan-500"
+                    className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                   />
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-900 space-y-1.5 text-xs font-mono-tabular">
-                  <div className="flex justify-between text-slate-500">
+                <div className="p-3 rounded-xl glass-surface-sub space-y-1.5 text-xs font-mono-tabular">
+                  <div className="flex justify-between text-[var(--app-text-muted)]">
                     <span>Subtotal</span>
                     <span>{subtotal.toLocaleString()} MMK</span>
                   </div>
                   {couponValidation.valid && (
-                    <div className="flex justify-between text-amber-500 font-semibold">
+                    <div className="flex justify-between text-[var(--app-magenta-text)] font-semibold">
                       <span>Coupon Discount</span>
                       <span>-{couponValidation.discount.toLocaleString()} MMK</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-base font-bold pt-1 border-t border-slate-200 dark:border-slate-800">
+                  <div className="flex justify-between text-base font-bold pt-1 border-t border-[var(--app-glass-border)]">
                     <span>Total</span>
-                    <span className="text-cyan-500">{finalTotal.toLocaleString()} MMK</span>
+                    <span className="text-[var(--app-magenta-text)]">{finalTotal.toLocaleString()} MMK</span>
                   </div>
                 </div>
 
@@ -1977,10 +2077,10 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
       {/* ==================== ADD COUPON CODE MODAL ==================== */}
       {addCouponOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl text-slate-900 dark:text-slate-100">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="w-full max-w-md rounded-2xl glass-panel p-6 shadow-2xl text-[var(--app-text)]">
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--app-glass-border)]">
               <div className="flex items-center gap-2">
-                <Tag className="w-5 h-5 text-cyan-500" />
+                <Tag className="w-5 h-5 text-[var(--app-magenta-text)]" />
                 <h3 className="font-display font-bold text-lg">
                   {language === 'my' ? 'ကူပွန်ကုဒ် ထည့်သွင်းရန်' : 'Enter Coupon Code'}
                 </h3>
@@ -1988,7 +2088,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
               <button
                 type="button"
                 onClick={() => setAddCouponOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -2006,7 +2106,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                   value={newCouponInput}
                   onChange={(e) => setNewCouponInput(e.target.value.toUpperCase())}
                   placeholder={language === 'my' ? 'ကူပွန်ကုဒ် ရိုက်ထည့်ပါ' : 'Enter code'}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular uppercase outline-none focus:border-cyan-500"
+                  className="w-full px-3.5 py-2.5 rounded-lg glass-input text-sm font-mono-tabular uppercase outline-none"
                 />
                 {couponModalError && (
                   <p className="text-xs text-rose-500 mt-1.5 font-medium">{couponModalError}</p>
@@ -2049,18 +2149,18 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
           aria-label={language === 'my' ? 'ယခင်အော်ဒါမှတ်တမ်း' : 'Order History'}
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs"
         >
-          <div className="w-full max-w-3xl max-h-[88vh] rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden text-slate-900 dark:text-slate-100">
+          <div className="w-full max-w-3xl max-h-[88vh] rounded-2xl glass-panel shadow-2xl flex flex-col overflow-hidden text-[var(--app-text)]">
             {/* Modal Header */}
-            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div className="p-5 border-b border-[var(--app-glass-border)] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-500">
+                <div className="w-9 h-9 rounded-xl bg-[var(--app-accent-soft)] border border-[var(--app-accent-border)] flex items-center justify-center text-[var(--app-accent-text)]">
                   <History className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="font-display font-bold text-lg leading-tight">
                     {language === 'my' ? 'ယခင်အော်ဒါမှတ်တမ်းနှင့် အခြေအနေ' : 'Previous Order History'}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--app-text-muted)]">
                     {language === 'my'
                       ? `အော်ဒါ ${orders.length} ခု · စုစုပေါင်း ${totalSpentAllTime.toLocaleString()} MMK`
                       : `${orders.length} total orders · ${totalSpentAllTime.toLocaleString()} MMK spent`}
@@ -2071,15 +2171,15 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                 type="button"
                 onClick={() => setHistoryModalOpen(false)}
                 aria-label="Close order history"
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Sub-tab Filter Bar */}
-            <div className="px-5 py-3 border-b border-slate-200/70 dark:border-slate-800/70 bg-slate-50/70 dark:bg-slate-900/40 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <div className="px-5 py-3 border-b border-[var(--app-glass-border)] glass-surface-sub flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1 p-1 rounded-lg glass-surface-sub">
                 {(
                   [
                     {
@@ -2108,15 +2208,15 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                     onClick={() => setHistoryModalFilter(f.id)}
                     className={`px-3 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
                       historyModalFilter === f.id
-                        ? 'bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-300 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400'
+                        ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] shadow-xs font-semibold'
+                        : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                     }`}
                   >
                     {f.label}
                   </button>
                 ))}
               </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] text-[var(--app-text-muted)]">
                 {language === 'my' ? 'အော်ဒါအခြေအနေ ၅ စက္ကန့်တိုင်း အလိုအလျောက် ပြင်ဆင်ပေးသည်' : 'Status auto-refreshes every 5s'}
               </span>
             </div>
@@ -2125,7 +2225,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
             <div className="p-5 overflow-y-auto space-y-4 flex-1">
               {filterOrdersList(historyModalFilter).length === 0 ? (
                 <div className="py-12 text-center space-y-3">
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                  <p className="text-sm text-[var(--app-text-muted)]">
                     {!user
                       ? language === 'my'
                         ? 'သင့်ယခင်အော်ဒါမှတ်တမ်းများကို ကြည့်ရှုရန် အကောင့်ဝင်ပါ။'
@@ -2176,13 +2276,13 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-5 shadow-2xl space-y-3"
+            className="w-full max-w-sm rounded-2xl glass-panel p-5 shadow-2xl space-y-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h4 className="font-display font-bold text-base">{qrPreviewModal.title}</h4>
                 {qrPreviewModal.subtitle && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono-tabular">
+                  <p className="text-xs text-[var(--app-text-muted)] font-mono-tabular">
                     {qrPreviewModal.subtitle}
                   </p>
                 )}
@@ -2190,12 +2290,12 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
               <button
                 type="button"
                 onClick={() => setQrPreviewModal(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="rounded-xl overflow-hidden bg-white p-2 border border-slate-200 dark:border-slate-800 flex items-center justify-center">
+            <div className="rounded-xl overflow-hidden bg-white p-2 border border-[var(--app-glass-border)] flex items-center justify-center">
               <img
                 src={qrPreviewModal.url}
                 alt={qrPreviewModal.title}
@@ -2214,9 +2314,9 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl glass-panel p-6 shadow-2xl space-y-4"
           >
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--app-glass-border)]">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
                   <XCircle className="w-5 h-5" />
@@ -2225,7 +2325,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                   <h3 className="font-display font-bold text-base">
                     {language === 'my' ? 'အော်ဒါ ပယ်ဖျက်မည်' : 'Cancel Order'}
                   </h3>
-                  <div className="text-xs font-mono-tabular text-cyan-500 font-semibold">
+                  <div className="text-xs font-mono-tabular text-[var(--app-magenta-text)] font-semibold">
                     {cancelTargetOrder.id} · {cancelTargetOrder.totalPrice.toLocaleString()} MMK
                   </div>
                 </div>
@@ -2235,20 +2335,20 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                 disabled={cancellingOrder}
                 onClick={() => setCancelTargetOrder(null)}
                 aria-label="Close cancel modal"
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <form onSubmit={handleConfirmCancelOrder} className="space-y-4">
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs text-slate-700 dark:text-slate-200 leading-relaxed space-y-1">
-                <p className="font-semibold text-amber-600 dark:text-amber-300">
+              <div className="p-3 rounded-xl bg-[var(--app-magenta-soft)] border border-[var(--app-magenta-border)] text-xs text-[var(--app-text)] leading-relaxed space-y-1">
+                <p className="font-semibold text-[var(--app-magenta-text)]">
                   {language === 'my'
                     ? 'ဘာများအဆင်မပြေလို့လည်းခင်ဗျာ?'
                     : 'What went wrong? Why are you cancelling this order?'}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-[11px] text-[var(--app-text-muted)]">
                   {cancelTargetOrder.status === 'approved' || cancelTargetOrder.status === 'preparing'
                     ? language === 'my'
                       ? 'ဆိုင်ရှင်မှ အော်ဒါကို အတည်ပြုထားပြီးဖြစ်သော်လည်း Cancel လုပ်နိုင်ပါသည်။ သင့်အကြောင်းပြချက်ကို Admin Telegram ဆီသို့ တိုက်ရိုက်ပေးပို့ပေးပါမည်။'
@@ -2261,7 +2361,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
 
               {/* Quick Reason Suggestions */}
               <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                <div className="text-[11px] font-semibold text-[var(--app-text-muted)]">
                   {language === 'my' ? 'အမြန်ရွေးချယ်ရန်' : 'Quick Reasons'}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -2286,7 +2386,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                       className={`px-2.5 py-1 rounded-lg text-[11px] border transition-colors cursor-pointer ${
                         cancelReasonInput === preset
                           ? 'bg-rose-500/15 border-rose-500 text-rose-500 font-semibold'
-                          : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-rose-500/40'
+                          : 'glass-surface-sub text-[var(--app-text)] hover:border-rose-500/40'
                       }`}
                     >
                       {preset}
@@ -2311,7 +2411,7 @@ export const CustomerStorefront: React.FC<CustomerStorefrontProps> = ({
                       ? 'ဥပမာ - ဟင်းပွဲထပ်တိုးချင်လို့ / အချိန်ကြာနေလို့ / အစီအစဉ်ပြောင်းသွားလို့...'
                       : 'Please let the shop know why you are cancelling...'
                   }
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-rose-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm outline-none"
                 />
               </div>
 

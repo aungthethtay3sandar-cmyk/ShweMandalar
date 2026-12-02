@@ -115,29 +115,40 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const navItems = isAdmin ? adminNav : customerNav;
 
   const serviceIcon = (type: IntegrationNode['type']) => {
-    if (type === 'api') return <Link2 className="w-3.5 h-3.5 text-violet-400" />;
-    if (type === 'telegram') return <Send className="w-3.5 h-3.5 text-sky-400" />;
-    if (type === 'google_sheet') return <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />;
-    return <Sparkles className="w-3.5 h-3.5 text-cyan-400" />;
+    if (type === 'api') return <Link2 className="w-3.5 h-3.5 text-[var(--app-magenta-text)]" />;
+    if (type === 'telegram') return <Send className="w-3.5 h-3.5 text-[var(--app-accent-text)]" />;
+    if (type === 'google_sheet') return <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-500" />;
+    return <Sparkles className="w-3.5 h-3.5 text-[var(--app-accent-text)]" />;
   };
 
   const content = (
-    <aside className="w-[272px] h-full flex flex-col justify-between bg-white/90 dark:bg-[#0b0f1f]/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800/90 text-slate-900 dark:text-slate-100">
-      {/* Top Zone: Restaurant Main Logo + Connected Service Logos Below */}
-      <div className="p-4 border-b border-slate-200 dark:border-slate-800/80">
+    <aside className="glass-sidebar w-[276px] h-full flex flex-col justify-between relative overflow-hidden">
+      {/* Subtle top-edge liquid glass specular highlight */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-32 opacity-60"
+        style={{
+          background:
+            'radial-gradient(ellipse at 30% 0%, var(--app-accent-soft), transparent 72%)',
+        }}
+      />
+
+      {/* Top Zone (Focus selector: aside > div:nth-of-type(1)): Glass Header + Connected Services */}
+      <div className="relative z-10 p-4 border-b border-[var(--app-glass-border)] bg-[var(--app-glass-elevated)] backdrop-blur-md">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src="/src/assets/images/restaurant_logo_emblem_1794755921418.jpg"
               alt="Shwe Mandalay Grill"
               referrerPolicy="no-referrer"
-              className="w-12 h-12 rounded-xl object-cover border border-amber-400/40 shadow-sm shrink-0"
+              className="w-12 h-12 rounded-xl object-cover shadow-md shrink-0"
+              style={{ border: '1.5px solid var(--app-accent-border)' }}
             />
             <div className="min-w-0">
-              <div className="font-display font-bold text-base leading-tight truncate">
+              <div className="font-display font-bold text-base leading-tight truncate text-[var(--app-text)]">
                 {language === 'my' ? settings.restaurantNameMy : settings.restaurantNameEn}
               </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+              <div className="text-[11px] text-[var(--app-text-muted)] truncate mt-0.5">
                 {t(language, 'brandSubtitle')}
               </div>
             </div>
@@ -146,16 +157,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close navigation"
-            className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800"
+            className="lg:hidden glass-btn glass-btn-secondary p-1.5 rounded-lg cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Connected Service Logos directly underneath main restaurant logo (Admin only) */}
+        {/* Connected Service Glass Buttons directly underneath main restaurant logo (Admin only) */}
         {isAdmin && (
-          <div className="mt-3 pt-3 border-t border-slate-200/70 dark:border-slate-800/70">
-            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-2">
+          <div className="mt-3 pt-3 border-t border-[var(--app-glass-border)]">
+            <div className="text-[11px] font-medium text-[var(--app-text-muted)] mb-2">
               {t(language, 'connectedServices')}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -165,11 +176,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   type="button"
                   onClick={() => onInspectIntegration(node)}
                   title={`${node.name} (${node.connected ? 'Connected' : 'Setup required'})`}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border transition-transform active:scale-95 cursor-pointer ${
+                  className={`glass-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-medium cursor-pointer ${
                     node.connected
-                      ? 'bg-slate-100 dark:bg-slate-900/90 border-cyan-500/40 text-slate-800 dark:text-slate-200'
-                      : 'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
+                      ? 'bg-[var(--app-accent-soft)] border-[var(--app-accent-border)] text-[var(--app-text)]'
+                      : 'glass-btn-secondary opacity-80 hover:opacity-100'
                   }`}
+                  style={
+                    node.connected
+                      ? {
+                          background: 'var(--app-accent-soft)',
+                          borderColor: 'var(--app-accent-border)',
+                        }
+                      : undefined
+                  }
                 >
                   {serviceIcon(node.type)}
                   <span className="max-w-[90px] truncate">
@@ -188,8 +207,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {/* Middle Zone: Navigation Menu */}
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+      {/* Middle Zone (Focus selector: aside > nav:nth-of-type(1)): Liquid Glass Navigation Menu */}
+      <nav className="relative z-10 flex-1 overflow-y-auto p-3 space-y-1.5 bg-transparent">
         {navItems.map((item) => {
           const active = activeTab === item.id;
           return (
@@ -200,18 +219,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectTab(item.id);
                 onCloseMobile();
               }}
-              className={`w-full !justify-between px-3.5 py-2.5 text-sm font-medium ${
+              className={`w-full !justify-between px-3.5 py-2.5 text-sm ${
                 active
-                  ? '!bg-cyan-500/15 !text-cyan-700 dark:!text-cyan-300 border border-cyan-500/40 !shadow-none'
-                  : 'text-slate-700 dark:text-slate-300 border border-transparent'
+                  ? 'font-semibold'
+                  : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)] hover:bg-[var(--app-glass-hover)]'
               }`}
             >
               <span className="flex items-center gap-2.5 min-w-0">
-                <span className={active ? 'text-cyan-500' : 'text-slate-400'}>{item.icon}</span>
+                <span
+                  className={
+                    active ? 'opacity-100' : 'text-[var(--app-text-muted)] opacity-85'
+                  }
+                >
+                  {item.icon}
+                </span>
                 <span className="truncate">{item.label}</span>
               </span>
               {item.badge !== undefined && (
-                <span className="font-mono-tabular text-xs font-semibold px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950">
+                <span
+                  className="font-mono-tabular text-[11px] font-bold px-2 py-0.5 rounded-md border"
+                  style={{
+                    background: active ? 'rgba(255,255,255,0.16)' : 'var(--app-magenta-soft)',
+                    borderColor: active ? 'var(--btn-primary-border)' : 'var(--app-magenta-border)',
+                    color: active ? 'var(--btn-primary-text)' : 'var(--app-magenta-text)',
+                  }}
+                >
                   {item.badge}
                 </span>
               )}
@@ -220,27 +252,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </nav>
 
-      {/* Bottom-Left Corner: Profile Dock (or Guest Sign-In Dock on Public Website) */}
+      {/* Bottom-Left Corner: Frosted Glass Profile Dock */}
       <div
-        className={`p-3.5 m-3 rounded-xl border transition-colors ${
-          isAdmin
-            ? 'bg-cyan-500/8 dark:bg-cyan-950/35 border-cyan-500/40'
+        className="relative z-10 p-3.5 m-3 rounded-2xl glass-surface-sub transition-all"
+        style={{
+          borderColor: isAdmin
+            ? 'var(--app-accent-border)'
             : isVip
-              ? 'bg-amber-500/10 dark:bg-amber-950/30 border-amber-400/55 shadow-[0_0_20px_rgba(245,158,11,0.12)]'
-              : 'bg-slate-100/80 dark:bg-slate-900/70 border-slate-200 dark:border-slate-800'
-        }`}
+              ? 'var(--app-magenta-border)'
+              : 'var(--app-glass-border)',
+          boxShadow: 'inset 0 1px 0 var(--app-glass-highlight)',
+        }}
       >
         {user ? (
           <>
             <div className="flex items-center gap-3">
               <div
-                className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2 ${
-                  isAdmin
-                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-400'
-                    : isVip
-                      ? 'bg-amber-400/20 border-amber-400 text-amber-400'
-                      : 'bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-300'
-                }`}
+                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2"
+                style={{
+                  background: isVip && !isAdmin ? 'var(--app-magenta-soft)' : 'var(--app-accent-soft)',
+                  borderColor: isVip && !isAdmin ? 'var(--app-magenta-border)' : 'var(--app-accent-border)',
+                  color: isVip && !isAdmin ? 'var(--app-magenta-text)' : 'var(--app-accent-text)',
+                }}
               >
                 {isVip && !isAdmin ? (
                   <Crown className="w-5 h-5" />
@@ -249,18 +282,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-semibold text-sm truncate">{user.name}</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <div className="font-semibold text-sm truncate text-[var(--app-text)]">
+                  {user.name}
+                </div>
+                <div className="text-[11px] text-[var(--app-text-muted)] truncate">
                   {user.email}
                 </div>
                 <div
-                  className={`text-[11px] font-semibold mt-0.5 ${
-                    isAdmin
-                      ? 'text-cyan-600 dark:text-cyan-300'
+                  className="text-[11px] font-semibold mt-0.5"
+                  style={{
+                    color: isAdmin
+                      ? 'var(--app-accent-text)'
                       : isVip
-                        ? 'text-amber-600 dark:text-amber-300'
-                        : 'text-slate-500 dark:text-slate-400'
-                  }`}
+                        ? 'var(--app-magenta-text)'
+                        : 'var(--app-text-muted)',
+                  }}
                 >
                   {isAdmin
                     ? t(language, 'masterAdmin')
@@ -281,9 +317,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className="truncate">{language === 'my' ? 'ပရိုဖိုင်' : 'Account'}</span>
               </RippleButton>
               <RippleButton
-                variant="ghost"
+                variant="danger"
                 onClick={onSignOut}
-                className="px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 text-rose-600 dark:text-rose-400"
+                className="px-2.5 py-1.5 text-xs"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span className="truncate">{t(language, 'signOut')}</span>
@@ -293,14 +329,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ) : (
           <>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2 bg-cyan-500/10 border-cyan-500/35 text-cyan-500">
+              <div
+                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2"
+                style={{
+                  background: 'var(--app-accent-soft)',
+                  borderColor: 'var(--app-accent-border)',
+                  color: 'var(--app-accent-text)',
+                }}
+              >
                 <UserIcon className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="font-semibold text-sm truncate">
+                <div className="font-semibold text-sm truncate text-[var(--app-text)]">
                   {language === 'my' ? 'ဧည့်သည်တော်' : 'Website Visitor'}
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                <div className="text-[11px] text-[var(--app-text-muted)] truncate">
                   {language === 'my'
                     ? 'အော်ဒါတင်ရန် အကောင့်ဝင်ပါ'
                     : 'Sign in to order or manage'}
@@ -327,10 +370,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop persistent left rail */}
+      {/* Desktop persistent left glass rail */}
       <div className="hidden lg:block h-screen sticky top-0 shrink-0 z-30">{content}</div>
 
-      {/* Mobile slide-over drawer */}
+      {/* Mobile slide-over glass drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div

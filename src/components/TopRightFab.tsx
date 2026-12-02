@@ -19,6 +19,7 @@ import { t } from '../i18n/translations';
 import type { IntegrationNode, Language, Order } from '../types';
 import { apiFetch } from '../utils/api';
 import {
+  buildDateTabTitle,
   createRestaurantSpreadsheet,
   exportDailyLedgerToSpreadsheet,
   extractSpreadsheetId,
@@ -627,18 +628,18 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
 
   const nodeColorClass = (node: IntegrationNode) => {
     if (!node.connected) {
-      return 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-300';
+      return 'glass-surface-sub text-[var(--app-text-muted)]';
     }
     if (node.type === 'api') {
-      return 'bg-violet-500 text-white border-violet-400 shadow-md shadow-violet-500/25';
+      return 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-border)] shadow-md';
     }
     if (node.type === 'telegram') {
-      return 'bg-sky-500 text-white border-sky-400 shadow-md shadow-sky-500/25';
+      return 'bg-[var(--app-accent-soft)] text-[var(--app-accent-text)] border-[var(--app-accent-border)] shadow-md';
     }
     if (node.type === 'google_sheet') {
-      return 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/25';
+      return 'bg-emerald-500/90 text-white border-emerald-400 shadow-md';
     }
-    return 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-md shadow-cyan-500/25';
+    return 'bg-[var(--app-magenta-soft)] text-[var(--app-magenta-text)] border-[var(--app-magenta-border)] shadow-md';
   };
 
   return (
@@ -650,7 +651,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
           onClick={() => setOpenCascade((prev) => !prev)}
           title={t(language, 'connectedFabTitle')}
           aria-expanded={openCascade}
-          className="!w-12 !h-12 !rounded-full !p-0 border-2 border-cyan-300/60 shadow-lg shadow-cyan-500/25"
+          className="!w-12 !h-12 !rounded-full !p-0 border-2 border-[var(--btn-primary-border)] shadow-lg"
         >
           {openCascade ? <X className="w-5 h-5" /> : <Layers className="w-5 h-5" />}
         </RippleButton>
@@ -666,7 +667,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                   animation: `waterWobble 280ms cubic-bezier(0.34, 1.56, 0.64, 1) ${index * 45}ms both`,
                 }}
               >
-                <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 shadow-sm whitespace-nowrap">
+                <span className="px-2.5 py-1 rounded-lg text-xs font-medium glass-panel text-[var(--app-text)] shadow-sm whitespace-nowrap">
                   {node.name}
                 </span>
                 <button
@@ -685,14 +686,14 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
             {/* Bottom (+) Circular Button to connect additional agents/sheets */}
             {isAdmin && (
               <div className="flex items-center gap-2.5 pt-1">
-                <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500/15 border border-cyan-400/40 text-cyan-700 dark:text-cyan-300 shadow-sm whitespace-nowrap">
+                <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--app-magenta-soft)] border border-[var(--app-magenta-border)] text-[var(--app-magenta-text)] shadow-sm whitespace-nowrap">
                   {t(language, 'addConnection')}
                 </span>
                 <RippleButton
                   variant="secondary"
                   onClick={openAddModal}
                   aria-label="Connect new agent or sheet"
-                  className="!w-11 !h-11 !rounded-full !p-0 border-2 border-dashed !border-cyan-400 !text-cyan-500"
+                  className="!w-11 !h-11 !rounded-full !p-0 border-2 border-dashed !border-[var(--app-accent-border)] !text-[var(--app-accent-text)]"
                 >
                   <Plus className="w-5 h-5" />
                 </RippleButton>
@@ -705,10 +706,10 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
       {/* Integration Inspector / Connector Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-800 p-6 shadow-2xl text-slate-900 dark:text-slate-100 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="w-full max-w-lg rounded-2xl glass-panel p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-[var(--app-glass-border)]">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full bg-cyan-500/15 text-cyan-500 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-full bg-[var(--app-accent-soft)] text-[var(--app-accent-text)] flex items-center justify-center">
                   {nodeIcon(type)}
                 </div>
                 <div>
@@ -719,7 +720,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                         : 'Add New Connection'
                       : editingNode?.name}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-[var(--app-text-muted)]">
                     {isCreating
                       ? language === 'my'
                         ? 'URL၊ API၊ File သို့မဟုတ် Telegram User ID ရွေးချယ်ချိတ်ဆက်ပါ'
@@ -731,20 +732,20 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[var(--app-text-muted)] hover:bg-[var(--app-glass-hover)] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {!isAdmin ? (
-              <div className="py-6 text-sm text-slate-600 dark:text-slate-300 space-y-2">
+              <div className="py-6 text-sm text-[var(--app-text)] space-y-2">
                 <p>
                   {language === 'my'
                     ? 'ဤချိတ်ဆက်မှုများကို ဆိုင်ပိုင်ရှင် Admin အကောင့်ဖြင့်သာ ပြင်ဆင်နိုင်ပါသည်။'
                     : 'Integration tokens and Google Sheet sync controls are managed by the Master Admin.'}
                 </p>
-                <div className="p-3 rounded-lg bg-slate-100 dark:bg-slate-900 text-xs">
+                <div className="p-3 rounded-lg glass-surface-sub text-xs">
                   Status: {editingNode?.connected ? 'Active' : 'Standby'}
                 </div>
               </div>
@@ -775,7 +776,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                   ? 'ဥပမာ - Delivery Link / Price File / Staff Telegram'
                                   : 'e.g. Delivery Link / Price List / Staff Telegram'
                               }
-                              className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+                              className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                             />
                           </div>
                         ) : (
@@ -787,7 +788,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 placeholder="e.g. Delivery / POS API"
-                                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+                                className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                               />
                             </div>
                             <div>
@@ -797,7 +798,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                 value={subtitle}
                                 onChange={(e) => setSubtitle(e.target.value)}
                                 placeholder="Auto-sync daily orders via API"
-                                className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+                                className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                               />
                             </div>
                           </div>
@@ -809,7 +810,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                              <span className="text-xs font-bold text-emerald-500">
                                 {apiMode === 'url'
                                   ? language === 'my'
                                     ? 'URL ချိတ်ဆက်မှု အလုပ်လုပ်နေပါသည်'
@@ -827,7 +828,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                         : 'API Connection Active'}
                               </span>
                             </div>
-                            <span className="px-2 py-0.5 rounded-md bg-slate-900/80 text-cyan-300 text-[11px] font-mono-tabular uppercase">
+                            <span className="px-2 py-0.5 rounded-md glass-surface-sub text-[var(--app-accent-text)] text-[11px] font-mono-tabular uppercase">
                               {apiMode === 'telegram_user'
                                 ? 'User ID'
                                 : apiMode === 'api'
@@ -838,9 +839,9 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                             </span>
                           </div>
 
-                          <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                          <div className="text-xs text-[var(--app-text)] space-y-1.5 leading-relaxed">
                             <p className="flex items-start gap-2">
-                              <Sparkles className="w-3.5 h-3.5 text-cyan-500 shrink-0 mt-0.5" />
+                              <Sparkles className="w-3.5 h-3.5 text-[var(--app-accent-text)] shrink-0 mt-0.5" />
                               <span>
                                 {apiMode === 'url'
                                   ? language === 'my'
@@ -870,8 +871,8 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                           </div>
 
                           {apiMode === 'url' && apiUrl.trim() && (
-                            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/70 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800">
-                              <span className="text-xs font-mono-tabular text-slate-700 dark:text-slate-200 truncate">
+                            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg glass-input">
+                              <span className="text-xs font-mono-tabular text-[var(--app-text)] truncate">
                                 {apiUrl.trim()}
                               </span>
                               {/^https?:\/\//i.test(apiUrl.trim()) && (
@@ -879,7 +880,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                   href={apiUrl.trim()}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="p-1 rounded text-slate-500 hover:text-cyan-400 shrink-0"
+                                  className="p-1 rounded text-[var(--app-text-muted)] hover:text-[var(--app-accent-text)] shrink-0"
                                   title="Open URL"
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" />
@@ -889,7 +890,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                           )}
 
                           {apiMode === 'api' && (
-                            <div className="px-3 py-2 rounded-lg bg-white/70 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-[11px] font-mono-tabular text-slate-600 dark:text-slate-300 space-y-0.5">
+                            <div className="px-3 py-2 rounded-lg glass-input text-[11px] font-mono-tabular text-[var(--app-text)] space-y-0.5">
                               {apiUrl.trim() && (
                                 <div className="truncate">
                                   {/^https?:\/\//i.test(apiUrl.trim())
@@ -902,12 +903,12 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                           )}
 
                           {apiMode === 'file' && fileName && (
-                            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/70 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 text-xs">
-                              <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+                            <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg glass-input text-xs">
+                              <span className="font-medium text-[var(--app-text)] truncate">
                                 {fileName}
                               </span>
                               {fileSize > 0 && (
-                                <span className="text-[11px] font-mono-tabular text-slate-500 shrink-0">
+                                <span className="text-[11px] font-mono-tabular text-[var(--app-text-muted)] shrink-0">
                                   {(fileSize / 1024).toFixed(1)} KB
                                 </span>
                               )}
@@ -915,7 +916,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                           )}
 
                           {apiMode === 'telegram_user' && chatId.trim() && (
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-tabular">
+                            <div className="text-[11px] text-[var(--app-text-muted)] font-mono-tabular">
                               Linked Telegram ID: {maskTail(chatId, 4)}
                             </div>
                           )}
@@ -926,10 +927,10 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                         <div className="space-y-3.5">
                           {/* 4-Way Connection Type Selector */}
                           <div>
-                            <label className="block text-xs font-semibold mb-1.5 text-slate-600 dark:text-slate-300">
+                            <label className="block text-xs font-semibold mb-1.5 text-[var(--app-text)]">
                               {language === 'my' ? 'ချိတ်ဆက်မည့် အမျိုးအစား' : 'Connection Type'}
                             </label>
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl glass-surface-sub">
                               {[
                                 { id: 'url' as const, label: 'URL', icon: Globe },
                                 { id: 'api' as const, label: 'API', icon: Link2 },
@@ -945,8 +946,8 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                     onClick={() => setApiMode(tab.id)}
                                     className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                                       active
-                                        ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                                        : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
+                                        ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border border-[var(--btn-primary-border)] shadow-sm'
+                                        : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
                                     }`}
                                   >
                                     <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -959,7 +960,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
 
                           {/* Panel 1: Direct URL Only */}
                           {apiMode === 'url' && (
-                            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                            <div className="p-3.5 rounded-xl glass-surface-sub space-y-2">
                               <label className="block text-xs font-semibold">
                                 {language === 'my' ? 'Website / Webhook URL' : 'URL'}
                               </label>
@@ -969,14 +970,14 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                 value={apiUrl}
                                 onChange={(e) => setApiUrl(e.target.value)}
                                 placeholder="https://example.com"
-                                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular outline-none focus:border-cyan-500"
+                                className="w-full px-3 py-2 rounded-lg glass-input text-sm font-mono-tabular outline-none"
                               />
                             </div>
                           )}
 
                           {/* Panel 2: Full API Key or Endpoint */}
                           {apiMode === 'api' && (
-                            <div className="space-y-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                            <div className="space-y-3 p-3.5 rounded-xl glass-surface-sub">
                               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                                 <div className="sm:col-span-3">
                                   <label className="block text-xs font-semibold mb-1">
@@ -989,7 +990,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                     value={apiUrl}
                                     onChange={(e) => setApiUrl(e.target.value)}
                                     placeholder="https://api.example.com/orders or API Key"
-                                    className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular outline-none focus:border-cyan-500"
+                                    className="w-full px-3 py-2 rounded-lg glass-input text-sm font-mono-tabular outline-none"
                                   />
                                 </div>
                                 <div>
@@ -997,7 +998,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                   <select
                                     value={apiMethod}
                                     onChange={(e) => setApiMethod(e.target.value as 'POST' | 'GET' | 'PUT')}
-                                    className="w-full px-2.5 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular outline-none focus:border-cyan-500"
+                                    className="w-full px-2.5 py-2 rounded-lg glass-input text-sm font-mono-tabular outline-none"
                                   >
                                     <option value="POST">POST</option>
                                     <option value="GET">GET</option>
@@ -1014,7 +1015,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                   value={apiKey}
                                   onChange={(e) => setApiKey(e.target.value)}
                                   placeholder="sk_live_... or Bearer token"
-                                  className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular outline-none focus:border-cyan-500"
+                                  className="w-full px-3 py-2 rounded-lg glass-input text-sm font-mono-tabular outline-none"
                                 />
                               </div>
                             </div>
@@ -1022,15 +1023,15 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
 
                           {/* Panel 3: File Upload Only */}
                           {apiMode === 'file' && (
-                            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                            <div className="p-3.5 rounded-xl glass-surface-sub space-y-2.5">
                               <label className="block text-xs font-semibold">
                                 {language === 'my'
                                   ? 'File ထည့်သွင်းရန် (JSON, CSV, TXT, PDF, Excel)'
                                   : 'Attach File (JSON, CSV, TXT, PDF, Excel)'}
                               </label>
-                              <label className="flex flex-col items-center justify-center gap-1.5 px-4 py-5 rounded-xl border-2 border-dashed border-cyan-500/40 bg-white dark:bg-slate-950 hover:border-cyan-400 cursor-pointer transition-colors">
-                                <FileUp className="w-5 h-5 text-cyan-500" />
-                                <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                              <label className="flex flex-col items-center justify-center gap-1.5 px-4 py-5 rounded-xl border-2 border-dashed border-[var(--app-accent-border)] glass-input hover:border-[var(--app-accent)] cursor-pointer transition-colors">
+                                <FileUp className="w-5 h-5 text-[var(--app-accent-text)]" />
+                                <span className="text-xs font-medium text-[var(--app-text)]">
                                   {fileName
                                     ? fileName
                                     : language === 'my'
@@ -1038,7 +1039,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                       : 'Click to choose a file (Max 2MB)'}
                                 </span>
                                 {fileSize > 0 && (
-                                  <span className="text-[11px] text-slate-500 font-mono-tabular">
+                                  <span className="text-[11px] text-[var(--app-text-muted)] font-mono-tabular">
                                     {(fileSize / 1024).toFixed(1)} KB
                                   </span>
                                 )}
@@ -1050,7 +1051,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                 />
                               </label>
                               {fileName && (
-                                <div className="flex items-center justify-between text-xs text-emerald-600 dark:text-emerald-400">
+                                <div className="flex items-center justify-between text-xs text-emerald-500">
                                   <span className="truncate">Attached: {fileName}</span>
                                   <button
                                     type="button"
@@ -1071,7 +1072,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
 
                           {/* Panel 4: Telegram User ID Only */}
                           {apiMode === 'telegram_user' && (
-                            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                            <div className="p-3.5 rounded-xl glass-surface-sub space-y-2">
                               <label className="block text-xs font-semibold">
                                 {language === 'my'
                                   ? 'Telegram User ID / Channel ID'
@@ -1083,9 +1084,9 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                 value={chatId}
                                 onChange={(e) => setChatId(e.target.value)}
                                 placeholder="e.g. 8071908751 or -1001234567890"
-                                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular outline-none focus:border-cyan-500"
+                                className="w-full px-3 py-2 rounded-lg glass-input text-sm font-mono-tabular outline-none"
                               />
-                              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                              <p className="text-[11px] text-[var(--app-text-muted)]">
                                 {language === 'my'
                                   ? 'ချိတ်ဆက်ထားသော Telegram Bot မှတစ်ဆင့် ဤ User ID သို့ Order အကြောင်းကြားစာများ ပို့ပေးပါမည်။'
                                   : 'Links this Telegram User / Channel ID directly to your active Telegram Bot for alerts.'}
@@ -1100,22 +1101,22 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                              <span className="text-xs font-bold text-emerald-500">
                                 {language === 'my'
                                   ? 'Telegram AI Assistant ချိတ်ဆက်ပြီး အလုပ်လုပ်နေပါသည်'
                                   : '24/7 Telegram AI Assistant Active'}
                               </span>
                             </div>
                             {editingNode?.config.botUsername && (
-                              <span className="px-2 py-0.5 rounded-md bg-slate-900/80 text-cyan-300 text-[11px] font-mono-tabular">
+                              <span className="px-2 py-0.5 rounded-md glass-surface-sub text-[var(--app-accent-text)] text-[11px] font-mono-tabular">
                                 @{editingNode.config.botUsername}
                               </span>
                             )}
                           </div>
 
-                          <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                          <div className="text-xs text-[var(--app-text)] space-y-1.5 leading-relaxed">
                             <p className="flex items-start gap-2">
-                              <Sparkles className="w-3.5 h-3.5 text-cyan-500 shrink-0 mt-0.5" />
+                              <Sparkles className="w-3.5 h-3.5 text-[var(--app-accent-text)] shrink-0 mt-0.5" />
                               <span>
                                 {language === 'my'
                                   ? 'Customer များ ဘာတွေရလဲ မေးမြန်းသမျှကို Live Menu မှ AI Assistant က အလိုအလျောက် ပြန်ဖြေပြီး Website Link ပို့ပေးပါမည်။'
@@ -1133,7 +1134,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                           </div>
 
                           <div className="pt-1">
-                            <label className="block text-xs font-semibold mb-1 text-slate-700 dark:text-slate-200">
+                            <label className="block text-xs font-semibold mb-1 text-[var(--app-text)]">
                               {language === 'my'
                                 ? 'Bot မှ ပို့ပေးမည့် Website Link'
                                 : 'Website Link Shared by Bot'}
@@ -1144,14 +1145,14 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                 value={websiteUrl}
                                 onChange={(e) => setWebsiteUrl(e.target.value)}
                                 placeholder="https://..."
-                                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono-tabular outline-none focus:border-cyan-500"
+                                className="w-full px-3 py-2 rounded-lg glass-input text-xs font-mono-tabular outline-none"
                               />
                               {websiteUrl && (
                                 <a
                                   href={websiteUrl}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="p-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-500 hover:text-cyan-400"
+                                  className="p-2 rounded-lg glass-surface-sub text-[var(--app-text-muted)] hover:text-[var(--app-accent-text)]"
                                   title="Open website link"
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1161,7 +1162,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                           </div>
 
                           {chatId && (
-                            <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono-tabular">
+                            <div className="text-[11px] text-[var(--app-text-muted)] font-mono-tabular">
                               Admin Alert Chat ID: {maskTail(chatId, 4)}
                             </div>
                           )}
@@ -1169,7 +1170,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                       )}
 
                       {type === 'telegram' && !isConnectedSummaryView && (
-                        <div className="space-y-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                        <div className="space-y-3 p-3.5 rounded-xl glass-surface-sub">
                           <div>
                             <label className="block text-xs font-semibold mb-1">Telegram Bot Token</label>
                             <input
@@ -1178,7 +1179,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                               value={botToken}
                               onChange={(e) => setBotToken(e.target.value)}
                               placeholder="123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular outline-none focus:border-cyan-500"
+                              className="w-full px-3 py-2 rounded-lg glass-input text-sm font-mono-tabular outline-none"
                             />
                           </div>
                           <div>
@@ -1190,7 +1191,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                               value={chatId}
                               onChange={(e) => setChatId(e.target.value)}
                               placeholder="-1001234567890 or your user ID"
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm font-mono-tabular outline-none focus:border-cyan-500"
+                              className="w-full px-3 py-2 rounded-lg glass-input text-sm font-mono-tabular outline-none"
                             />
                           </div>
                           <div>
@@ -1204,7 +1205,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                               value={websiteUrl}
                               onChange={(e) => setWebsiteUrl(e.target.value)}
                               placeholder="https://..."
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono-tabular outline-none focus:border-cyan-500"
+                              className="w-full px-3 py-2 rounded-lg glass-input text-xs font-mono-tabular outline-none"
                             />
                           </div>
                         </div>
@@ -1215,24 +1216,24 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                              <span className="text-xs font-bold text-emerald-500">
                                 {language === 'my'
                                   ? 'Google Sheets နေ့စဉ်စာရင်း ချိတ်ဆက်ပြီးပါပြီ'
                                   : 'Google Sheets Ledger Connected'}
                               </span>
                             </div>
-                            <span className="px-2 py-0.5 rounded-md bg-slate-900/80 text-emerald-300 text-[11px] font-mono-tabular">
-                              Tab: {sheetTab || 'Orders'}
+                            <span className="px-2 py-0.5 rounded-md glass-surface-sub text-emerald-500 text-[11px] font-mono-tabular">
+                              Tab: {buildDateTabTitle(new Date().toISOString().slice(0, 10), 'date')}
                             </span>
                           </div>
 
-                          <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                          <div className="text-xs text-[var(--app-text)] space-y-1.5 leading-relaxed">
                             <p className="flex items-start gap-2">
-                              <Sparkles className="w-3.5 h-3.5 text-cyan-500 shrink-0 mt-0.5" />
+                              <Sparkles className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
                               <span>
                                 {language === 'my'
-                                  ? 'Admin Panel ရှိ "နေ့စဉ်စာရင်းထုတ်မည်" ခလုတ်ကို နှိပ်လိုက်ရုံဖြင့် Daily Summary၊ ဟင်းပွဲအလိုက်ရောင်းအား နှင့် Order Table များကို အလိုအလျောက် မှတ်သားပေးပါမည်။'
-                                  : 'Click "Export Daily Sheet" in the Admin Panel anytime to automatically record Daily Summary, Dish Breakdown, Payment Summary, and Order Ledger tables.'}
+                                  ? 'Spreadsheet အသစ်မဖွင့်ဘဲ ဤ Sheet ဖိုင်ထဲတွင် နေ့စွဲအလိုက် Sheet Tab အသစ်ဖွင့်ပြီး ငွေစာရင်းအချုပ်၊ ဟင်းပွဲရောင်းအား နှင့် Order Table များကို ရှင်းလင်းစွာ ဆွဲပေးပါမည်။'
+                                  : 'Automatically creates a new dated sheet tab inside this same spreadsheet with clean KPI Summary, Dish Breakdown, Payment Summary, and Order Ledger tables.'}
                               </span>
                             </p>
                             <p className="flex items-start gap-2">
@@ -1245,7 +1246,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                             </p>
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono-tabular text-slate-500 dark:text-slate-400">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono-tabular text-[var(--app-text-muted)]">
                             <div className="flex items-center gap-2">
                               <span>
                                 {extractSpreadsheetId(spreadsheetId)
@@ -1259,7 +1260,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                   href={`https://docs.google.com/spreadsheets/d/${extractSpreadsheetId(spreadsheetId)}`}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1 text-cyan-500 hover:underline font-sans font-semibold"
+                                  className="inline-flex items-center gap-1 text-[var(--app-accent-text)] hover:underline font-sans font-semibold"
                                 >
                                   <span>{language === 'my' ? 'Sheet ဖွင့်မည်' : 'Open Sheet'}</span>
                                   <ExternalLink className="w-3 h-3" />
@@ -1267,7 +1268,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                               )}
                             </div>
                             {googleUserEmail && (
-                              <span className="text-emerald-600 dark:text-emerald-400">
+                              <span className="text-emerald-500">
                                 {googleUserEmail}
                               </span>
                             )}
@@ -1276,17 +1277,17 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                       )}
 
                       {type === 'google_sheet' && !isConnectedSummaryView && (
-                        <div className="space-y-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                        <div className="space-y-3 p-3.5 rounded-xl glass-surface-sub">
                           {/* Official Sign in with Google button for Google Workspace Sheets API */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--app-glass-border)]">
                             {googleUserEmail ? (
-                              <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                              <div className="flex items-center gap-2 text-xs text-emerald-500 font-medium">
                                 <Check className="w-4 h-4" />
                                 <span>Google: {googleUserEmail}</span>
                                 <button
                                   type="button"
                                   onClick={() => signOutGoogleSheets().then(() => setGoogleUserEmail(null))}
-                                  className="underline text-slate-400 ml-1 cursor-pointer"
+                                  className="underline text-[var(--app-text-muted)] ml-1 cursor-pointer"
                                 >
                                   Disconnect
                                 </button>
@@ -1296,7 +1297,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                 type="button"
                                 onClick={handleGoogleSignIn}
                                 disabled={sheetsLoading}
-                                className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-md bg-white text-slate-800 border border-slate-300 text-xs font-medium shadow-xs hover:bg-slate-50 cursor-pointer"
+                                className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-md bg-white text-[#070C29] border border-[var(--app-glass-border)] text-xs font-medium shadow-xs hover:bg-[#EFE7DA] cursor-pointer"
                               >
                                 <svg className="w-4 h-4" viewBox="0 0 48 48">
                                   <path
@@ -1356,7 +1357,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                 value={spreadsheetId}
                                 onChange={(e) => setSpreadsheetId(extractSpreadsheetId(e.target.value))}
                                 placeholder="https://docs.google.com/spreadsheets/d/... or ID"
-                                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono-tabular outline-none focus:border-cyan-500"
+                                className="w-full px-3 py-2 rounded-lg glass-input text-xs font-mono-tabular outline-none"
                               />
                             </div>
                             <div>
@@ -1366,7 +1367,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                                 value={sheetTab}
                                 onChange={(e) => setSheetTab(e.target.value)}
                                 placeholder="Orders"
-                                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs outline-none focus:border-cyan-500"
+                                className="w-full px-3 py-2 rounded-lg glass-input text-xs outline-none"
                               />
                             </div>
                           </div>
@@ -1380,11 +1381,11 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                               value={webhookUrl}
                               onChange={(e) => setWebhookUrl(e.target.value)}
                               placeholder="https://script.google.com/macros/s/.../exec"
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono-tabular outline-none focus:border-cyan-500"
+                              className="w-full px-3 py-2 rounded-lg glass-input text-xs font-mono-tabular outline-none"
                             />
                           </div>
 
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <p className="text-[11px] text-[var(--app-text-muted)]">
                             {language === 'my'
                               ? 'Sheet Link / ID ထည့်ပြီး "Save Connection" နှိပ်ရုံဖြင့် ချိတ်ဆက်မှု ပြီးစီးပါမည် (Test Connection ထပ်နှိပ်ရန် မလိုပါ)။'
                               : 'Paste your Sheet link or create a new one, then click Save Connection — no repeated Test Connection needed.'}
@@ -1397,20 +1398,20 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                              <span className="text-xs font-bold text-emerald-500">
                                 {language === 'my'
                                   ? 'AI Operations Agent အလုပ်လုပ်နေပါသည်'
                                   : 'AI Operations Agent Active'}
                               </span>
                             </div>
-                            <span className="px-2 py-0.5 rounded-md bg-slate-900/80 text-cyan-300 text-[11px] font-mono-tabular">
+                            <span className="px-2 py-0.5 rounded-md glass-surface-sub text-[var(--app-accent-text)] text-[11px] font-mono-tabular">
                               Gemini 4 Hydrogen
                             </span>
                           </div>
 
-                          <div className="text-xs text-slate-700 dark:text-slate-300 space-y-1.5 leading-relaxed">
+                          <div className="text-xs text-[var(--app-text)] space-y-1.5 leading-relaxed">
                             <p className="flex items-start gap-2">
-                              <Sparkles className="w-3.5 h-3.5 text-cyan-500 shrink-0 mt-0.5" />
+                              <Sparkles className="w-3.5 h-3.5 text-[var(--app-accent-text)] shrink-0 mt-0.5" />
                               <span>
                                 {language === 'my'
                                   ? 'ဆိုင်၏ Menu၊ Order စာရင်းနှင့် ဝင်ငွေအချက်အလက်များကို ချိတ်ဆက်ပြီး အချိန်နှင့်တပြေးညီ တွက်ချက်ကူညီပေးနေပါသည်။'
@@ -1430,7 +1431,7 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                       )}
 
                       {type === 'ai_agent' && !isConnectedSummaryView && (
-                        <div className="space-y-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
+                        <div className="space-y-3 p-3.5 rounded-xl glass-surface-sub">
                           <div>
                             <label className="block text-xs font-semibold mb-1">Agent Specialization</label>
                             <input
@@ -1438,17 +1439,17 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
                               value={agentRole}
                               onChange={(e) => setAgentRole(e.target.value)}
                               placeholder="Accounting, Daily Closing & Margin Analysis"
-                              className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm outline-none focus:border-cyan-500"
+                              className="w-full px-3 py-2 rounded-lg glass-input text-sm outline-none"
                             />
                           </div>
-                          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                          <div className="text-xs text-[var(--app-text-muted)] flex items-center gap-1.5">
+                            <Sparkles className="w-3.5 h-3.5 text-[var(--app-accent-text)]" />
                             <span>Powered by server-side Gemini 4 Hydrogen with live database access.</span>
                           </div>
                         </div>
                       )}
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--app-glass-border)]">
                         <div className="flex items-center gap-2">
                           {!isCreating && editingNode && (
                             isConnectedSummaryView ? (
@@ -1583,26 +1584,26 @@ export const TopRightFab: React.FC<TopRightFabProps> = ({
       {/* Explicit Confirmation Dialog before overwriting Google Spreadsheet cells */}
       {confirmOverwriteOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#0c1021] border border-slate-200 dark:border-slate-700 p-6 shadow-2xl text-slate-900 dark:text-slate-100">
+          <div className="w-full max-w-md rounded-2xl glass-panel p-6 shadow-2xl">
             <h4 className="font-display font-bold text-lg">
               {language === 'my' ? 'Google Sheet စာရင်းထုတ်ရန် အတည်ပြုပါ' : 'Confirm Google Sheet Export'}
             </h4>
-            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">
+            <p className="text-sm text-[var(--app-text-muted)] mt-2">
               {language === 'my' ? (
                 <>
-                  လက်ရှိ Order <strong>{orders.length} ခု</strong> နှင့် နေ့စဉ်စာရင်းချုပ် Table များကို{' '}
-                  <span className="font-mono-tabular text-cyan-500">
-                    Daily Summary / {sheetTab || 'Orders'} / Daily History
+                  လက်ရှိ Order <strong>{orders.length} ခု</strong> နှင့် နေ့စဉ်စာရင်းချုပ် Table များကို ဤ Google Sheet ဖိုင်ထဲရှိ{' '}
+                  <span className="font-mono-tabular text-emerald-400 font-semibold">
+                    {buildDateTabTitle(new Date().toISOString().slice(0, 10), 'all')}
                   </span>{' '}
-                  Tab များထဲသို့ အလိုအလျောက် မှတ်သားပေးပါမည်။
+                  Tab နှင့် <span className="font-mono-tabular">Daily History</span> ထဲသို့ ရှင်းလင်းစွာ မှတ်သားပေးပါမည်။
                 </>
               ) : (
                 <>
-                  This will write formatted accounting tables for <strong>{orders.length} order(s)</strong> into{' '}
-                  <span className="font-mono-tabular text-cyan-500">
-                    Daily Summary, {sheetTab || 'Orders'}, and Daily History
-                  </span>
-                  .
+                  This will write clean, wide-column accounting tables for <strong>{orders.length} order(s)</strong> into a dated tab{' '}
+                  <span className="font-mono-tabular text-emerald-400 font-semibold">
+                    {buildDateTabTitle(new Date().toISOString().slice(0, 10), 'all')}
+                  </span>{' '}
+                  and update <span className="font-mono-tabular">Daily History</span> inside the same spreadsheet.
                 </>
               )}
             </p>

@@ -411,6 +411,21 @@ async function sbFetch(
   }
 }
 
+export async function checkSupabaseHealth(): Promise<{
+  configured: boolean;
+  connected: boolean;
+}> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) {
+    return { configured: false, connected: false };
+  }
+  const ping = await sbFetch('app_settings?id=eq.global&select=id', 'GET');
+  return {
+    configured: true,
+    connected: ping.ok,
+  };
+}
+
 export async function syncStateToSupabase(opts?: {
   user?: StoredUser;
   deleteUserId?: string;
@@ -797,6 +812,27 @@ function mapSupabaseUser(r: any): StoredUser {
   };
 }
 
+function mergePreservingStrongCredentials(localUser: StoredUser | undefined, remoteUser: StoredUser): { merged: StoredUser; localWasStronger: boolean } {
+  if (!localUser) {
+    return { merged: remoteUser, localWasStronger: false };
+  }
+  const localStrong = Boolean(localUser.passwordHash) && !needsPasswordRehash(localUser.passwordHash);
+  const remoteMissingOrLegacy = !remoteUser.passwordHash || needsPasswordRehash(remoteUser.passwordHash);
+  const localWasStronger = localStrong && remoteMissingOrLegacy;
+  const preferredUid =
+    localUser.uid && /^[0-9a-f-]{36}$/i.test(localUser.uid) && !/^[0-9a-f-]{36}$/i.test(remoteUser.uid || '')
+      ? localUser.uid
+      : remoteUser.uid;
+  return {
+    merged: {
+      ...remoteUser,
+      uid: preferredUid,
+      passwordHash: localWasStronger ? localUser.passwordHash : (remoteUser.passwordHash || localUser.passwordHash),
+    },
+    localWasStronger,
+  };
+}
+
 export async function fetchUserFromSupabaseByEmail(email: string): Promise<StoredUser | null> {
   if (!getSupabaseConfig()) return null;
   const cleanEmail = email.trim().toLowerCase();
@@ -811,10 +847,17 @@ export async function fetchUserFromSupabaseByEmail(email: string): Promise<Store
       const mapped = mapSupabaseAdmin(adminRes.data[0]);
       const db = getDb();
       const idx = db.users.findIndex((u) => u.email.toLowerCase() === cleanEmail);
-      if (idx >= 0) db.users[idx] = mapped;
-      else db.users.push(mapped);
+      const { merged, localWasStronger } = mergePreservingStrongCredentials(
+        idx >= 0 ? db.users[idx] : undefined,
+        mapped
+      );
+      if (idx >= 0) db.users[idx] = merged;
+      else db.users.push(merged);
       saveDb(db);
-      return mapped;
+      if (localWasStronger) {
+        void syncStateToSupabase({ user: merged });
+      }
+      return merged;
     }
   }
 
@@ -826,13 +869,20 @@ export async function fetchUserFromSupabaseByEmail(email: string): Promise<Store
     const mapped = mapSupabaseUser(res.data[0]);
     const db = getDb();
     const idx = db.users.findIndex((u) => u.email.toLowerCase() === cleanEmail);
+    const { merged, localWasStronger } = mergePreservingStrongCredentials(
+      idx >= 0 ? db.users[idx] : undefined,
+      mapped
+    );
     if (idx >= 0) {
-      db.users[idx] = mapped;
+      db.users[idx] = merged;
     } else {
-      db.users.push(mapped);
+      db.users.push(merged);
     }
     saveDb(db);
-    return mapped;
+    if (localWasStronger) {
+      void syncStateToSupabase({ user: merged });
+    }
+    return merged;
   }
   return null;
 }
@@ -857,8 +907,15 @@ export async function hydrateFromSupabaseOnce(): Promise<void> {
   let shouldSeedSupabase = false;
 
   const combinedUsers: StoredUser[] = [];
+  const upgradedUsersToSync: StoredUser[] = [];
   if (adminsRes.ok && Array.isArray(adminsRes.data) && adminsRes.data.length > 0) {
-    combinedUsers.push(...adminsRes.data.map(mapSupabaseAdmin));
+    for (const row of adminsRes.data) {
+      const remote = mapSupabaseAdmin(row);
+      const localMatch = db.users.find((u) => u.email.toLowerCase() === remote.email.toLowerCase());
+      const { merged, localWasStronger } = mergePreservingStrongCredentials(localMatch, remote);
+      combinedUsers.push(merged);
+      if (localWasStronger) upgradedUsersToSync.push(merged);
+    }
   }
   if (usersRes.ok && Array.isArray(usersRes.data) && usersRes.data.length > 0) {
     const customers = usersRes.data
@@ -867,11 +924,29 @@ export async function hydrateFromSupabaseOnce(): Promise<void> {
         (u) =>
           !combinedUsers.some((a) => a.email.toLowerCase() === u.email.toLowerCase())
       );
-    combinedUsers.push(...customers);
+    for (const remote of customers) {
+      const localMatch = db.users.find((u) => u.email.toLowerCase() === remote.email.toLowerCase());
+      const { merged, localWasStronger } = mergePreservingStrongCredentials(localMatch, remote);
+      combinedUsers.push(merged);
+      if (localWasStronger) upgradedUsersToSync.push(merged);
+    }
+  } else if (usersRes.ok && Array.isArray(usersRes.data) && usersRes.data.length === 0) {
+    const localCustomers = db.users.filter(
+      (u) =>
+        resolveRole(u.email) !== 'admin' &&
+        !combinedUsers.some((a) => a.email.toLowerCase() === u.email.toLowerCase())
+    );
+    for (const cust of localCustomers) {
+      combinedUsers.push(cust);
+      upgradedUsersToSync.push(cust);
+    }
   }
   if (combinedUsers.length > 0) {
     db.users = combinedUsers;
     changed = true;
+    for (const upgraded of upgradedUsersToSync) {
+      void syncStateToSupabase({ user: upgraded });
+    }
   } else if (
     ((adminsRes.ok && Array.isArray(adminsRes.data) && adminsRes.data.length === 0) ||
       (usersRes.ok && Array.isArray(usersRes.data) && usersRes.data.length === 0)) &&
